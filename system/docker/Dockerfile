@@ -13,7 +13,7 @@ ARG ISOLATE_REV=c05c3df72c98fd12c6c9a29a6ef1dc3262658831
 RUN mkdir /tmp/iso && curl -fsSL --retry 3 https://codeload.github.com/ioi/isolate/tar.gz/$ISOLATE_REV | tar xz --strip-components=1 -C /tmp/iso && cd /tmp/iso && make -j4 install && rm -rf /tmp/iso
 ARG CMS_REV=d7649966f4a7a985ad5ff5d291ddba81927c2bc0
 WORKDIR /opt/cms
-RUN curl -fsSL --retry 3 https://codeload.github.com/cms-dev/cms/tar.gz/$CMS_REV | tar xz --strip-components=1 && sed 's/20/23/g' cms/grading/languages/cpp20_gpp.py >cms/grading/languages/cpp23_gpp.py
+RUN curl -fsSL --retry 3 https://codeload.github.com/cms-dev/cms/tar.gz/$CMS_REV | tar xz --strip-components=1 && sed '/^#/!s/20/23/g' cms/grading/languages/cpp20_gpp.py >cms/grading/languages/cpp23_gpp.py
 RUN sed -i '/Cpp20Gpp/{h;s/20/23/g;p;x;}' setup.py
 ENV PATH="/opt/venv/bin:$PATH"
 RUN python3 -m venv /opt/venv && pip install -c constraints.txt . pyyaml tomlkit
