@@ -22,3 +22,5 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
 # ScoringService notifies only proxy shard zero. Independent contest proxies
 # instead reconcile scores using the built-in sweep, with a shorter interval.
 RUN sed -i 's/self.start_sweeper(347.0)/self.start_sweeper(10.0)/' /opt/venv/lib/python*/site-packages/cms/service/ProxyService.py
+# GHC 9.10 starts an RTS ticker thread even when Java is not enabled.
+RUN sed -i '/^    def name(self):/i\    def requires_multithreading(self):\n        return True\n\n    @property' /opt/venv/lib/python*/site-packages/cms/grading/languages/haskell_ghc.py
