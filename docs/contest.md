@@ -31,3 +31,21 @@ teams. Paths are relative to the checkout. The scripts publish these
 assets as `/state/rankings/<name>/logo.png` and
 `/state/rankings/<name>/flags/`. The `enabled` file in that directory
 contains the CMS contest ID. Ranking defaults to disabled.
+
+Run `system/scripts/update_contest.sh` to apply contest settings, problem
+order, task packages, and ranking settings. Pass `--task CODE` to update
+one listed task and leave contest settings and ranking alone. A new task
+in a single-task update is appended. A full update places listed tasks
+first in manifest order and keeps unlisted CMS tasks at the end in their
+previous order. Neither command deletes tasks or submissions.
+
+CMS datasets are keyed by a digest of exported file names and contents.
+Repeating an unchanged update reuses the dataset. Before the contest,
+updates activate the matching dataset. During the contest, updates to
+existing problems stage new datasets for background judging. Activate a
+staged dataset from AdminWebServer when ready. Task metadata and statements
+are applied by a later update outside the contest. During the contest,
+changes to contest settings, task order, or a task's submission format
+are rejected. Updates that change an ended contest require terminal
+confirmation. If ranking publication fails after the CMS commit, rerun
+the full update to publish the assets.

@@ -2,6 +2,7 @@
 """Validate and manage contests using the production CMS configuration."""
 
 import argparse
+from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 import sys
@@ -12,7 +13,8 @@ import zipfile
 import yaml
 
 from contest_config import Manifest, unpack_bundle, unpack_task
-from contest_ranking import publish_ranking, ranking_lock, stage_ranking
+from contest_ranking import publish_ranking, ranking_changed, ranking_lock, stage_ranking
+from contest_update import apply_order, ConfirmationRequired, contest_phase, plan_update
 
 
 def load_tasks(work, codes):
@@ -65,9 +67,11 @@ def lock_contests(session):
     session.execute(text("LOCK TABLE contests, tasks, groups IN SHARE ROW EXCLUSIVE MODE"))
 
 
-def require_import_name(contest, manifest):
-    if contest is not None:
+def require_contest(operation, contest, manifest):
+    if operation == "import" and contest is not None:
         raise ValueError(f"Contest {manifest.name} already exists. Use update_contest.sh.")
+    if operation == "update" and contest is None:
+        raise ValueError(f"Contest {manifest.name} is absent in CMS. Use import_contest.sh.")
 
 
 def import_contest(session, manifest, tasks):
@@ -118,11 +122,12 @@ def run(args, work):
         get_language(language)
     with SessionGen() as session:
         contest = find_contest(session, manifest)
-        if args.operation == "import":
-            require_import_name(contest, manifest)
+        require_contest(args.operation, contest, manifest)
         find_tasks(session, manifest, contest)
 
-    tasks = load_tasks(work, manifest.problems)
+    if args.task and args.task not in manifest.problems:
+        raise ValueError(f"Task {args.task} is absent from contest.yaml.")
+    tasks = load_tasks(work, [args.task] if args.task else manifest.problems)
     if args.operation == "check":
         print(f"Contest {manifest.name} passed preflight.")
         return
@@ -130,27 +135,57 @@ def run(args, work):
     with ranking_lock(), SessionGen() as session:
         lock_contests(session)
         contest = find_contest(session, manifest)
-        require_import_name(contest, manifest)
-        find_tasks(session, manifest, contest)
-        contest = import_contest(session, manifest, tasks)
-        session.flush()
+        require_contest(args.operation, contest, manifest)
+        existing = find_tasks(session, manifest, contest)
+        if args.operation == "import":
+            contest = import_contest(session, manifest, tasks)
+            session.flush()
+            with stage_ranking(work, manifest, contest.id) as stage:
+                if tasks:
+                    store_files(work)
+                session.commit()
+                publish_ranking(stage, manifest.name)
+            print(f"Imported contest {manifest.name} (CMS ID {contest.id}).")
+            return
+
         contest_id = contest.id
-        with stage_ranking(work, manifest, contest_id) as stage:
-            if tasks:
+        phase = contest_phase(contest)
+        changed, order, results = plan_update(session, contest, manifest, existing, tasks, args.task)
+        ranking = nullcontext() if args.task else stage_ranking(work, manifest, contest_id)
+        with ranking as stage:
+            publish = stage is not None and ranking_changed(stage, manifest.name)
+            if (changed or publish) and phase == "ended" and not args.confirm_ended:
+                raise ConfirmationRequired("This update would change an ended contest.")
+            if args.confirm_ended and phase != "ended":
+                raise ValueError("The contest phase changed. Run update_contest.sh again.")
+            apply_order(session, contest, existing, tasks, order)
+            session.flush()
+            if any(result != "unchanged" for result in results.values()):
                 store_files(work)
             session.commit()
-            publish_ranking(stage, manifest.name)
-    print(f"Imported contest {manifest.name} (CMS ID {contest_id}).")
+            if publish:
+                publish_ranking(stage, manifest.name)
+        for code, result in results.items():
+            print(f"{code}: {result}")
+        if not changed and not publish:
+            print(f"Contest {manifest.name} is up to date.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("manifest", "check", "import"))
+    parser.add_argument("operation", choices=("manifest", "check", "import", "update"))
     parser.add_argument("branch")
+    parser.add_argument("--task")
+    parser.add_argument("--confirm-ended", action="store_true")
     args = parser.parse_args()
+    if args.operation != "update" and (args.task or args.confirm_ended):
+        parser.error("--task and --confirm-ended require update")
     try:
         with TemporaryDirectory(prefix="contest-") as temporary:
             run(args, Path(temporary))
+    except ConfirmationRequired as error:
+        print(error, file=sys.stderr)
+        return 3
     except (ValueError, OSError, KeyError, yaml.YAMLError, tarfile.TarError, zipfile.BadZipFile) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

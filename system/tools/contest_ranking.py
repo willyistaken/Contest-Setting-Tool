@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 import fcntl
+from filecmp import cmp
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -44,3 +45,18 @@ def publish_ranking(stage, name):
         if previous.exists():
             previous.rename(target)
         raise
+
+
+def ranking_changed(stage, name):
+    target = ROOT / name
+    if not target.exists():
+        return True
+    assets = stage / "assets"
+    before = {path.relative_to(target) for path in target.rglob("*")}
+    after = {path.relative_to(assets) for path in assets.rglob("*")}
+    if before != after:
+        return True
+    return any(
+        (assets / path).is_file() and not cmp(target / path, assets / path, shallow=False)
+        for path in after
+    )
