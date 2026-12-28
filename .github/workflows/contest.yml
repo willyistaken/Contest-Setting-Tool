@@ -1,6 +1,8 @@
 name: contest
 on:
   pull_request:
+  push:
+    branches: ['contest/**']
 permissions:
   contents: read
 jobs:
@@ -23,13 +25,22 @@ jobs:
           python-version: '3.12'
       - run: pip install PyYAML==6.0.2
       - name: Validate branch scope and ordered contest problems
+        id: scope
         env:
           SOURCE_DIR: ${{ github.workspace }}/source
-          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
           BASE_REF: ${{ github.base_ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           BASE_SHA="$(git -C "$SOURCE_DIR" merge-base "$BASE_SHA" "$HEAD_SHA")"
           export BASE_SHA
           python trusted/system/ci/validate.py
+      - name: Verify contest push without deploying it
+        if: github.event_name == 'push' && steps.scope.outputs.has_problems == 'true'
+        env:
+          CHANGED_PROBLEMS: ${{ steps.scope.outputs.problems }}
+          SOURCE_DIR: ${{ github.workspace }}/source
+        run: |
+          docker build --target build -t cst-build:local trusted/system/docker
+          python trusted/system/ci/check_problems.py
