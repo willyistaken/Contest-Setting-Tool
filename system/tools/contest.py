@@ -64,7 +64,7 @@ def find_tasks(session, manifest, contest):
 def lock_contests(session):
     from sqlalchemy import text
 
-    session.execute(text("LOCK TABLE contests, tasks, groups IN SHARE ROW EXCLUSIVE MODE"))
+    session.execute(text('LOCK TABLE "contests", "tasks", "groups" IN SHARE ROW EXCLUSIVE MODE'))
 
 
 def require_contest(operation, contest, manifest):
@@ -103,6 +103,37 @@ def store_files(work):
         cacher.put_file_from_path(str(blob), "Contest package file")
 
 
+def remove_task(args, manifest):
+    from cms.db import SessionGen, Task
+
+    with SessionGen() as session:
+        if args.remove_id is not None:
+            lock_contests(session)
+        contest = find_contest(session, manifest)
+        if contest is None:
+            raise ValueError(f"Contest {manifest.name} is absent in CMS.")
+        task = session.query(Task).filter_by(contest_id=contest.id, name=args.task).one_or_none()
+        if task is None:
+            raise ValueError(f"Task {args.task} is absent from contest {manifest.name}.")
+        if contest_phase(contest) == "running":
+            raise ValueError("Tasks cannot be removed during the contest.")
+        if args.remove_id is None:
+            print(task.id)
+            return
+        if task.id != args.remove_id:
+            raise ValueError("The task changed after confirmation. Run remove_task.sh again.")
+        remaining = [other for other in contest.tasks if other is not task]
+        session.delete(task)
+        session.flush()
+        # Flush each move in order to avoid transient duplicate positions.
+        for index, other in enumerate(remaining):
+            if other.num != index:
+                other.num = index
+                session.flush()
+        session.commit()
+    print(f"Removed {args.task} from contest {manifest.name}.")
+
+
 def run(args, work):
     unpack_bundle(sys.stdin.buffer, work)
     manifest = Manifest(work / "contest.yaml", args.branch)
@@ -112,6 +143,9 @@ def run(args, work):
         for key in ("logo", "flags"):
             if key in manifest.ranking:
                 print(key, manifest.ranking[key], sep="\n")
+        return
+    if args.operation == "remove":
+        remove_task(args, manifest)
         return
 
     from cms.db import SessionGen
@@ -173,13 +207,20 @@ def run(args, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("manifest", "check", "import", "update"))
+    parser.add_argument("operation", choices=("manifest", "check", "import", "update", "remove"))
     parser.add_argument("branch")
     parser.add_argument("--task")
     parser.add_argument("--confirm-ended", action="store_true")
+    parser.add_argument("--remove-id", type=int)
     args = parser.parse_args()
-    if args.operation != "update" and (args.task or args.confirm_ended):
-        parser.error("--task and --confirm-ended require update")
+    if args.task and args.operation not in ("update", "remove"):
+        parser.error("--task requires update or remove")
+    if args.confirm_ended and args.operation != "update":
+        parser.error("--confirm-ended requires update")
+    if args.operation == "remove" and not args.task:
+        parser.error("remove requires --task")
+    if args.remove_id is not None and args.operation != "remove":
+        parser.error("--remove-id requires remove")
     try:
         with TemporaryDirectory(prefix="contest-") as temporary:
             run(args, Path(temporary))

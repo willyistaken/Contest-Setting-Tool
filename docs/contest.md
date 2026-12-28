@@ -49,3 +49,8 @@ changes to contest settings, task order, or a task's submission format
 are rejected. Updates that change an ended contest require terminal
 confirmation. If ranking publication fails after the CMS commit, rerun
 the full update to publish the assets.
+
+Run `system/scripts/remove_task.sh CODE` to delete a CMS task outside the
+contest window. Type the task code at the terminal prompt to confirm.
+Deletion also removes its datasets and submissions. Remove the code from
+`contest.yaml` if later updates should leave the task absent.
