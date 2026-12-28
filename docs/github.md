@@ -1,6 +1,6 @@
 # GitHub checks and testing runner
 
-The `lint`, `contest`, `problem`, and `infra` workflows validate pull requests on
+The `lint`, `contest`, `problem-pr`, and `infra` jobs validate pull requests on
 GitHub-hosted Ubuntu runners. Pull requests never import into CMS. The problem
 workflow builds `cst-build:local` from the trusted `main` Dockerfile and invokes
 `main`'s `system/scripts/check_problem.sh ABSOLUTE_PROBLEM_DIR`. Verification runs
@@ -17,12 +17,16 @@ stage; they do not start CMS or alter a database.
   merging problem branches. The YAML `name` must equal the branch suffix.
 - Names and codes use lowercase letters, digits, underscores, and hyphens, starting
   with a letter or digit. `contest.yaml` contains a `name` string and an ordered
-  `problems` list of code strings. The manifest is required on contest branches;
-  tooling and problem branches may omit it. Duplicate entries and missing problem directories
+  `problems` list of code strings. The full manifest schema (description, timezone,
+  start/stop, languages, and ranking options) uses the trusted contest parser.
+  The manifest is required on contest branches; tooling and problem branches may
+  omit it outside contest PRs. Duplicate entries and missing problem directories
   or `problem.yaml` files fail validation. Existing unlisted problems produce warnings.
   Symlinks in problem trees are rejected before verification or import.
 
-Problem branches should start from current `main`. Policy checks compare the head
+Problem branches should start from current `main`. Problem PRs target contest
+branches; problem and contest branches cannot merge into tooling `main`. PR checks
+validate the merged tree, including the target contest manifest. Policy checks compare the head
 against its merge base with the PR base or `main`, including deleted paths and both
 sides of renames. A deleted problem is not imported; deleting a directory does not
 remove an existing testing task. Contest branches validate all changed problems in
@@ -32,7 +36,7 @@ the PR but do not deploy them automatically.
 
 Set `main` as the default branch. Require pull requests, maintainer review, code-owner
 approval, dismissal of stale approvals, and the four hosted checks (`lint`, `contest`,
-`problem`, and `infra`). Select the actual job checks shown by GitHub after their first
+`problem-pr`, and `infra`). Select the actual job checks shown by GitHub after their first
 run. Require branches to be up to date, block force pushes and deletion, and prevent
 bypasses. Update `.github/CODEOWNERS` from `@willyistaken` to real maintainers with
 write access; workflow and system changes need their review.
@@ -59,7 +63,7 @@ If that group restriction is unavailable, leave automatic deployment disabled an
 run the importer manually in an isolated testing environment.
 
 1. Move/adopt this repository in the intended organization. Change the explicit
-   repository in `.github/workflows/problem.yml` and the repository guard in
+   repository in `.github/workflows/problem-push.yml` and the repository guard in
    `problem-testing.yml` to its full `OWNER/REPO` name.
 2. Create group `cst-testing`. Grant repository access only to this repository and
    workflow access only to
@@ -67,7 +71,11 @@ run the importer manually in an isolated testing environment.
    Do not allow this workflow from any problem branch or allow other workflows.
    GitHub documents the full-ref group restriction in
    [Managing access to self-hosted runners using groups](https://docs.github.com/en/actions/how-tos/manage-runners/self-hosted-runners/manage-access).
-3. Register a Linux runner in that group with label `cst-testing`. Prefer a fresh,
+3. Provision `/var/lock/cst-testing-import.lock` as a regular file writable by
+   every testing runner account on the host; keep it outside job workspaces.
+   Install `flock` (util-linux). All runners sharing testing CMS must share this
+   host and lock file. Register a Linux runner in that group with label
+   `cst-testing`. Prefer a fresh,
    ephemeral VM per job and erase its workspace and Docker build containers after
    use. Give it Docker, Compose v2, Python 3 with PyYAML, Bash, Git, and a prebuilt
    `cst-build:local` image. Build the image from reviewed `main`:
@@ -101,7 +109,10 @@ arrays, so branch names and paths are never inserted into shell source. The
 unprivileged hosted checks and isolated runner still execute problem code in
 Docker; container isolation does not make a shared production host appropriate.
 
-Testing imports are serialized and never cancelled mid-import. A new push imports
+Testing imports use per-branch concurrency and a shared host `flock`, and are
+never cancelled mid-import. New pending pushes may replace older pending pushes
+on the same branch; pushes for different problems do not replace one another.
+A new push imports
 the current problem into testing with the importer's existing idempotency behavior.
 No workflow deploys production or triggers a contest deployment. Keep any production
 import a separate operator action using reviewed contest content.
