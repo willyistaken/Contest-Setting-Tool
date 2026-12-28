@@ -59,19 +59,24 @@ def validate(root, branch, base, head):
     config_path = root / "contest.yaml"
     if config_path.is_symlink():
         raise ValueError("contest.yaml cannot be a symlink")
-    config = yaml.load(config_path.read_text(), Loader=UniqueLoader)
-    if not isinstance(config, dict):
-        raise ValueError("contest.yaml must be a mapping")
-    name = config.get("name")
-    if not isinstance(name, str) or not IDENTIFIER.fullmatch(name):
-        raise ValueError("contest name must be a lowercase identifier")
-    if expected_name is not None and name != expected_name:
-        raise ValueError("contest.yaml name must match contest/<name>")
-    codes = config.get("problems")
-    if not isinstance(codes, list) or any(not isinstance(c, str) or not IDENTIFIER.fullmatch(c) for c in codes):
-        raise ValueError("problems must be an ordered list of identifier strings")
-    if len(set(codes)) != len(codes):
-        raise ValueError("contest problems must not contain duplicates")
+    codes = []
+    has_manifest = config_path.exists()
+    if expected_name is not None and not has_manifest:
+        raise ValueError("contest branches require contest.yaml")
+    if has_manifest:
+        config = yaml.load(config_path.read_text(), Loader=UniqueLoader)
+        if not isinstance(config, dict):
+            raise ValueError("contest.yaml must be a mapping")
+        name = config.get("name")
+        if not isinstance(name, str) or not IDENTIFIER.fullmatch(name):
+            raise ValueError("contest name must be a lowercase identifier")
+        if expected_name is not None and name != expected_name:
+            raise ValueError("contest.yaml name must match contest/<name>")
+        codes = config.get("problems")
+        if not isinstance(codes, list) or any(not isinstance(c, str) or not IDENTIFIER.fullmatch(c) for c in codes):
+            raise ValueError("problems must be an ordered list of identifier strings")
+        if len(set(codes)) != len(codes):
+            raise ValueError("contest problems must not contain duplicates")
     problems = root / "problems"
     if problems.is_symlink():
         raise ValueError("problems cannot be a symlink")
@@ -89,7 +94,7 @@ def validate(root, branch, base, head):
                 # These trees are later mounted into Docker on a testing runner.
                 if any(p.is_symlink() for p in problem.rglob("*")):
                     raise ValueError(f"problem trees cannot contain symlinks: {problem.name}")
-    for code in sorted(available - set(codes)):
+    for code in sorted(available - set(codes)) if has_manifest else []:
         print(f"::warning::Problem {code} is not listed in contest.yaml")
     changed = sorted({p.split("/")[1] for p in paths if p.startswith("problems/") and len(p.split("/")) > 2})
     # Deleted problems have nothing to verify or import.

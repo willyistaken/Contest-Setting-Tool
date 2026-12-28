@@ -17,7 +17,8 @@ stage; they do not start CMS or alter a database.
   merging problem branches. The YAML `name` must equal the branch suffix.
 - Names and codes use lowercase letters, digits, underscores, and hyphens, starting
   with a letter or digit. `contest.yaml` contains a `name` string and an ordered
-  `problems` list of code strings. Duplicate entries and missing problem directories
+  `problems` list of code strings. The manifest is required on contest branches;
+  tooling and problem branches may omit it. Duplicate entries and missing problem directories
   or `problem.yaml` files fail validation. Existing unlisted problems produce warnings.
   Symlinks in problem trees are rejected before verification or import.
 
