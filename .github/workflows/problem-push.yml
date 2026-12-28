@@ -1,0 +1,10 @@
+name: problem testing
+on:
+  push:
+    branches: ['problem/**']
+permissions:
+  contents: read
+jobs:
+  testing:
+    # Keep this an explicit protected-main reference. Update the repository on adoption.
+    uses: willyistaken/Contest-Setting-Tool/.github/workflows/problem-testing.yml@main

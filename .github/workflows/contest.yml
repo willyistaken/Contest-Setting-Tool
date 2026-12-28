@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.ref }}
           path: source
           fetch-depth: 0
           persist-credentials: false
@@ -26,6 +26,7 @@ jobs:
         env:
           SOURCE_DIR: ${{ github.workspace }}/source
           HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |

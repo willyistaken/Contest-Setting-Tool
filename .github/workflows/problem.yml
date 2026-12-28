@@ -1,18 +1,15 @@
 name: problem
 on:
   pull_request:
-  push:
-    branches: ['problem/**']
 permissions:
   contents: read
 jobs:
-  problem:
-    if: github.event_name == 'pull_request'
+  problem-pr:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.ref }}
           path: source
           fetch-depth: 0
           persist-credentials: false
@@ -30,6 +27,7 @@ jobs:
         env:
           SOURCE_DIR: ${{ github.workspace }}/source
           HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
@@ -45,7 +43,3 @@ jobs:
           CHANGED_PROBLEMS: ${{ steps.changed.outputs.problems }}
           SOURCE_DIR: ${{ github.workspace }}/source
         run: python trusted/system/ci/check_problems.py
-  testing:
-    if: github.event_name == 'push'
-    # Keep this an explicit protected-main reference. Update the repository on adoption.
-    uses: willyistaken/Contest-Setting-Tool/.github/workflows/problem-testing.yml@main

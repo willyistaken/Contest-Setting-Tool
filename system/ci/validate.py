@@ -8,6 +8,10 @@ import sys
 
 import yaml
 
+# Resolve only from this trusted checkout, never the submitted problem tree.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+from contest_config import Manifest
+
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]*\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
 
@@ -33,7 +37,11 @@ def git(root, *args):
     return subprocess.check_output(["git", "-C", str(root), *args])
 
 
-def validate(root, branch, base, head):
+def validate(root, branch, base, head, base_ref=""):
+    if base_ref == "main" and branch.startswith(("problem/", "contest/")):
+        raise ValueError("problem and contest branches cannot merge into tooling main")
+    if base_ref and branch.startswith("problem/") and not base_ref.startswith("contest/"):
+        raise ValueError("problem PRs must target a contest branch")
     if not SHA.fullmatch(base) or not SHA.fullmatch(head):
         raise ValueError("BASE_SHA and HEAD_SHA must be full commit SHAs")
     # Include deletions and both sides of renames by disabling rename detection.
@@ -61,7 +69,7 @@ def validate(root, branch, base, head):
         raise ValueError("contest.yaml cannot be a symlink")
     codes = []
     has_manifest = config_path.exists()
-    if expected_name is not None and not has_manifest:
+    if (expected_name is not None or base_ref.startswith("contest/")) and not has_manifest:
         raise ValueError("contest branches require contest.yaml")
     if has_manifest:
         config = yaml.load(config_path.read_text(), Loader=UniqueLoader)
@@ -72,7 +80,9 @@ def validate(root, branch, base, head):
             raise ValueError("contest name must be a lowercase identifier")
         if expected_name is not None and name != expected_name:
             raise ValueError("contest.yaml name must match contest/<name>")
-        codes = config.get("problems")
+        manifest_branch = branch if expected_name is not None else (base_ref if base_ref.startswith("contest/") else f"contest/{name}")
+        manifest = Manifest(config_path, manifest_branch)
+        codes = manifest.problems
         if not isinstance(codes, list) or any(not isinstance(c, str) or not IDENTIFIER.fullmatch(c) for c in codes):
             raise ValueError("problems must be an ordered list of identifier strings")
         if len(set(codes)) != len(codes):
@@ -108,7 +118,7 @@ def validate(root, branch, base, head):
 if __name__ == "__main__":
     try:
         root = Path(os.environ["SOURCE_DIR"]).resolve()
-        changed = validate(root, os.environ["HEAD_BRANCH"], os.environ["BASE_SHA"], os.environ["HEAD_SHA"])
+        changed = validate(root, os.environ["HEAD_BRANCH"], os.environ["BASE_SHA"], os.environ["HEAD_SHA"], os.environ.get("BASE_REF", ""))
         if output := os.environ.get("GITHUB_OUTPUT"):
             with open(output, "a") as stream:
                 stream.write("problems=" + json.dumps(changed, separators=(",", ":")) + "\n")
