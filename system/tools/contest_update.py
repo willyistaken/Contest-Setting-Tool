@@ -14,10 +14,24 @@ class ConfirmationRequired(ValueError):
 
 
 def contest_phase(contest):
+    from cms.server.contest.phase_management import compute_actual_phase
+
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    if any(group.start <= now <= group.stop for group in contest.groups):
+    if any(group.phase(now) == 0 for group in contest.groups):
         return "running"
-    if any(now > group.stop for group in contest.groups):
+    for participation in contest.participations:
+        group = participation.group
+        # Protect extensions and delayed windows even in the gap before a delayed start.
+        if now <= group.stop:
+            continue
+        _, _, _, _, stop = compute_actual_phase(
+            now, group.start, group.stop, None, None,
+            group.per_user_time, participation.starting_time,
+            participation.delay_time, participation.extra_time,
+        )
+        if stop is not None and now <= stop:
+            return "running"
+    if any(group.phase(now) > 0 for group in contest.groups):
         return "ended"
     return "upcoming"
 
@@ -91,8 +105,7 @@ def update_task(current, incoming, running):
     return changed, "active" if changed else "unchanged"
 
 
-def plan_update(session, contest, manifest, existing, incoming, one_task):
-    running = contest_phase(contest) == "running"
+def plan_update(session, contest, manifest, existing, incoming, one_task, running):
     current_order = [task.name for task in contest.tasks]
     if one_task:
         order = current_order + [code for code in incoming if code not in existing]

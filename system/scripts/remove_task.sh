@@ -7,10 +7,11 @@ code=$1
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 tar -C "$root" -cf "$work/manifest.tar" contest.yaml
-id=$(contest_cms remove "$branch" --task "$code" < "$work/manifest.tar")
-printf 'Removing %s from %s permanently deletes its datasets and all related submissions.\n' \
-    "$code" "${branch#contest/}" >&2
+details=$(contest_cms remove "$branch" --task "$code" < "$work/manifest.tar")
+read -r id count <<< "$details"
+printf 'Removing %s from %s permanently deletes its datasets and %s submission(s).\n' \
+    "$code" "${branch#contest/}" "$count" >&2
 printf 'Type the task code to confirm: ' >&2
 read -r answer </dev/tty || contest_error 'Confirmation requires a terminal.'
 [[ $answer == "$code" ]] || contest_error 'Removal cancelled.'
-contest_cms remove "$branch" --task "$code" --remove-id "$id" < "$work/manifest.tar"
+contest_cms remove "$branch" --task "$code" --remove-id "$id" --submission-count "$count" < "$work/manifest.tar"

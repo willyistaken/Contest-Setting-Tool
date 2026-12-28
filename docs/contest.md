@@ -49,13 +49,13 @@ existing problems stage new datasets for background judging. Activate a
 staged dataset from AdminWebServer when ready. Task metadata and statements
 are applied by a later update outside the contest. During the contest,
 changes to contest settings, task order, or a task's submission format
-are rejected. Updates that change an ended contest require terminal
+are rejected. The live window includes participant delays and extra time. Updates that change an ended contest require terminal
 confirmation. If ranking publication fails after the CMS commit, rerun
 the full update to publish the assets.
 
 Run `system/scripts/remove_task.sh CODE` to delete a CMS task outside the
-contest window. Type the task code at the terminal prompt to confirm.
-Deletion also removes its datasets and submissions. Remove the code from
+contest window. The prompt shows how many submissions will be deleted.
+Type the task code to confirm deletion of the task, datasets, and submissions. Remove the code from
 `contest.yaml` if later updates should leave the task absent.
 
 Run `system/scripts/verify_contest.sh` for the local TMT checks and CMS

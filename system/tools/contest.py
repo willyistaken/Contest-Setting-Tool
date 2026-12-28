@@ -61,10 +61,14 @@ def find_tasks(session, manifest, contest):
     return {task.name: task for task in tasks}
 
 
-def lock_contests(session):
+def lock_contests(session, *, participations=False, submissions=False):
     from sqlalchemy import text
 
     session.execute(text('LOCK TABLE "contests", "tasks", "groups" IN SHARE ROW EXCLUSIVE MODE'))
+    if participations:
+        session.execute(text("LOCK TABLE participations IN SHARE MODE"))
+    if submissions:
+        session.execute(text("LOCK TABLE submissions IN SHARE MODE"))
 
 
 def require_contest(operation, contest, manifest):
@@ -104,11 +108,11 @@ def store_files(work):
 
 
 def remove_task(args, manifest):
-    from cms.db import SessionGen, Task
+    from cms.db import SessionGen, Submission, Task
 
     with SessionGen() as session:
         if args.remove_id is not None:
-            lock_contests(session)
+            lock_contests(session, participations=True, submissions=True)
         contest = find_contest(session, manifest)
         if contest is None:
             raise ValueError(f"Contest {manifest.name} is absent in CMS.")
@@ -117,11 +121,12 @@ def remove_task(args, manifest):
             raise ValueError(f"Task {args.task} is absent from contest {manifest.name}.")
         if contest_phase(contest) == "running":
             raise ValueError("Tasks cannot be removed during the contest.")
+        count = session.query(Submission).filter_by(task_id=task.id).count()
         if args.remove_id is None:
-            print(task.id)
+            print(task.id, count)
             return
-        if task.id != args.remove_id:
-            raise ValueError("The task changed after confirmation. Run remove_task.sh again.")
+        if task.id != args.remove_id or count != args.submission_count:
+            raise ValueError("The task or submission count changed. Run remove_task.sh again.")
         remaining = [other for other in contest.tasks if other is not task]
         session.delete(task)
         session.flush()
@@ -131,7 +136,7 @@ def remove_task(args, manifest):
                 other.num = index
                 session.flush()
         session.commit()
-    print(f"Removed {args.task} from contest {manifest.name}.")
+    print(f"Removed {args.task} and {count} submission(s) from contest {manifest.name}.")
 
 
 def run(args, work):
@@ -175,7 +180,7 @@ def run(args, work):
         return
 
     with ranking_lock(), SessionGen() as session:
-        lock_contests(session)
+        lock_contests(session, participations=args.operation == "update")
         contest = find_contest(session, manifest)
         require_contest(args.operation, contest, manifest)
         existing = find_tasks(session, manifest, contest)
@@ -192,7 +197,9 @@ def run(args, work):
 
         contest_id = contest.id
         phase = contest_phase(contest)
-        changed, order, results = plan_update(session, contest, manifest, existing, tasks, args.task)
+        changed, order, results = plan_update(
+            session, contest, manifest, existing, tasks, args.task, phase == "running",
+        )
         ranking = nullcontext() if args.task else stage_ranking(work, manifest, contest_id)
         with ranking as stage:
             publish = stage is not None and ranking_changed(stage, manifest.name)
@@ -220,6 +227,7 @@ def main():
     parser.add_argument("--task")
     parser.add_argument("--confirm-ended", action="store_true")
     parser.add_argument("--remove-id", type=int)
+    parser.add_argument("--submission-count", type=int)
     parser.add_argument("--username")
     args = parser.parse_args()
     if args.task and args.operation not in ("update", "remove"):
@@ -228,8 +236,10 @@ def main():
         parser.error("--confirm-ended requires update")
     if args.operation == "remove" and not args.task:
         parser.error("remove requires --task")
+    if (args.remove_id is None) != (args.submission_count is None):
+        parser.error("--remove-id and --submission-count must be set together")
     if args.remove_id is not None and args.operation != "remove":
-        parser.error("--remove-id requires remove")
+        parser.error("--remove-id and --submission-count require remove")
     if args.operation == "verify" and not args.username:
         parser.error("verify requires --username")
     try:
