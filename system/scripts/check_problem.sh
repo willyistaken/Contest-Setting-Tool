@@ -51,6 +51,7 @@ if config.get("judge_convention") != "cms":
 PY
         tmt gen --verify-hash >&2
         tmt verify >&2
+        if [[ -f public/files ]]; then tmt make-public >&2; fi
         tmt export "$work/problem.zip" >&2
         python3 - "$work/problem.zip" "$1" >&2 <<\PY
 import json
