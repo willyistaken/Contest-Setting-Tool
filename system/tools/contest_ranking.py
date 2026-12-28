@@ -56,7 +56,10 @@ def ranking_changed(stage, name):
     after = {path.relative_to(assets) for path in assets.rglob("*")}
     if before != after:
         return True
-    return any(
-        (assets / path).is_file() and not cmp(target / path, assets / path, shallow=False)
-        for path in after
-    )
+    for path in after:
+        old, new = target / path, assets / path
+        if old.is_symlink() or old.is_dir() != new.is_dir():
+            return True
+        if new.is_file() and not cmp(old, new, shallow=False):
+            return True
+    return False

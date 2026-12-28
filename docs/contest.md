@@ -28,7 +28,7 @@ contest name and all task codes before committing the contest to CMS.
 An existing contest name requires the update command.
 
 Set `ranking.enabled: true` to have production start the contest ranking
-on its next startup. The optional `ranking.logo` points to a PNG file,
+when it detects the enabled marker. The optional `ranking.logo` points to a PNG file,
 and `ranking.flags` points to a directory of flag images named for their
 teams. Paths are relative to the checkout. The scripts publish these
 assets as `/state/rankings/<name>/logo.png` and

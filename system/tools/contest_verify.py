@@ -80,7 +80,7 @@ def wait_for_scores(pending):
     while pending:
         with SessionGen() as session:
             for identity, (code, source, expected) in list(pending.items()):
-                result = session.get(SubmissionResult, identity)
+                result = SubmissionResult.get_from_id(identity, session)
                 if result is None:
                     continue
                 if result.compilation_failed():
