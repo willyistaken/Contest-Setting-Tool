@@ -1,9 +1,12 @@
-FROM ubuntu:26.10 AS build
+FROM ubuntu:26.10 AS tools
 ENV LANG=C.UTF-8
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends build-essential python3 python3-yaml git ca-certificates unzip zip curl && rm -rf /var/lib/apt/lists/*
+FROM tools AS build
 ARG TMT_REV=36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a
 RUN mkdir /opt/tmt && curl -fsSL --retry 3 https://codeload.github.com/Task-Management-Tools/tmt-cli/tar.gz/$TMT_REV | tar xz --strip-components=1 -C /opt/tmt && printf '#!/bin/sh\nexec /usr/bin/python3 /opt/tmt/tmt.py "$@"\n' >/usr/local/bin/tmt && chmod +x /usr/local/bin/tmt && tmt --help
-FROM build AS cms
+LABEL org.cst.tmt-revision=$TMT_REV
+
+FROM tools AS cms
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv python3-dev libpq-dev libffi-dev libyaml-dev libcap-dev libsystemd-dev pkg-config postgresql-client shared-mime-info asciidoc-base xsltproc docbook-xsl && rm -rf /var/lib/apt/lists/*
 RUN apt-get update && apt-get install -y --no-install-recommends libseccomp-dev && rm -rf /var/lib/apt/lists/*
 ARG ISOLATE_REV=c05c3df72c98fd12c6c9a29a6ef1dc3262658831

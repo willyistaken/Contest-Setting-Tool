@@ -12,6 +12,13 @@ if [[ ! $code =~ ^[A-Za-z0-9_-]+$ ]]; then
     echo "Invalid problem directory name: $code" >&2
     exit 2
 fi
+dockerfile=$(dirname -- "${BASH_SOURCE[0]}")/../docker/Dockerfile
+pin=$(sed -n 's/^ARG TMT_REV=//p' "$dockerfile")
+image=$(docker image inspect cst-build:local --format '{{.Id}} {{index .Config.Labels "org.cst.tmt-revision"}}' 2>/dev/null || true)
+if [[ ! $pin =~ ^[0-9a-f]{40}$ || ${image#* } != "$pin" ]]; then
+    echo "TMT image missing or outdated. Run docker build --target build -t cst-build:local system/docker" >&2
+    exit 1
+fi
 source_mount=${problem_dir//\"/\"\"}
 
 if (( $# == 2 )); then
@@ -25,7 +32,7 @@ fi
 docker run --rm --pull=never --network none --cap-drop ALL \
     --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
     --mount "type=bind,\"source=$source_mount\",target=/source,readonly" \
-    cst-build:local bash -euc '
+    "${image%% *}" bash -euc '
         work=$(mktemp -d)
         mkdir "$work/$1"
         cp -R /source/. "$work/$1/"
