@@ -8,7 +8,10 @@ Copy `templates/contest.yaml` to `contest.yaml` and set the contest name,
 description, time zone, start and stop, and problem codes. Use ISO 8601
 date-times. A time without an offset uses the contest time zone. Use an
 explicit offset for a time at a daylight saving transition. The contest
-language is `C++23`, registered in CMS as `C++23 / g++`.
+template enables `C++23`, registered in CMS as `C++23 / g++`.
+The other supported aliases are `C` (`C11 / gcc`), `Python3`
+(`Python 3 / CPython`), `Java` (`Java / JDK`), `Rust`
+(`Rust (2024 edition)`), and `Haskell` (`Haskell / ghc`).
 
 List the codes in display order. Each code must match its directory
 `problems/<code>` and the problem's exported CMS code. The scripts warn

@@ -1,7 +1,7 @@
 """Manifest and archive validation for contest.py."""
 
 from datetime import datetime, timezone
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import hashlib
 import re
 import shutil
@@ -14,7 +14,14 @@ import yaml
 
 
 CODE = re.compile(r"[A-Za-z0-9_-]+")
-LANGUAGES = {"C++23": "C++23 / g++"}
+LANGUAGES = {
+    "C": "C11 / gcc",
+    "C++23": "C++23 / g++",
+    "Python3": "Python 3 / CPython",
+    "Java": "Java / JDK",
+    "Rust": "Rust (2024 edition)",
+    "Haskell": "Haskell / ghc",
+}
 
 
 class ManifestLoader(yaml.SafeLoader):
@@ -74,8 +81,12 @@ class Manifest:
             raise ValueError("start must be earlier than stop.")
 
         languages = data["languages"]
-        if languages != ["C++23"]:
-            raise ValueError("languages must be [C++23].")
+        if not isinstance(languages, list) or not languages or any(
+            not isinstance(language, str) or language not in LANGUAGES for language in languages
+        ):
+            raise ValueError(f"languages must list one or more of: {', '.join(LANGUAGES)}.")
+        if len(set(languages)) != len(languages):
+            raise ValueError("languages contains duplicate entries.")
         self.languages = [LANGUAGES[language] for language in languages]
 
         self.problems = data["problems"]

@@ -18,7 +18,7 @@ contest_setup() {
 }
 
 contest_cms() {
-    docker compose -f "$scripts/../compose.yaml" exec -T production \
+    docker compose -f "$scripts/../compose.yaml" exec -T -u cmsuser production \
         python /opt/tools/contest.py "$@"
 }
 
