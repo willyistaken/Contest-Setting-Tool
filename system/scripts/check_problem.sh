@@ -49,6 +49,10 @@ if not isinstance(config, dict) or config.get("short_name") != sys.argv[1]:
 if config.get("judge_convention") != "cms":
     sys.exit("problem.yaml must set judge_convention: cms")
 PY
+        # TMT embeds file modes in attachment ZIPs. Mirror Git executable bits
+        # across checkouts with different umasks in this disposable copy.
+        umask 022
+        if [[ -f public/files ]]; then chmod -R u+rwX,go+rX,go-w .; fi
         tmt gen --verify-hash >&2
         tmt verify >&2
         if [[ -f public/files ]]; then tmt make-public >&2; fi
