@@ -1,0 +1,12 @@
+name: example
+description: Example programming contest
+timezone: Asia/Taipei
+start: "2027-08-01T09:00:00"
+stop: "2027-08-01T14:00:00"
+languages: [C++23]
+problems: []
+# List problem codes here in display order, for example [aplusb, routes].
+# ranking:
+#   enabled: true
+#   logo: assets/logo.png
+#   flags: assets/flags
