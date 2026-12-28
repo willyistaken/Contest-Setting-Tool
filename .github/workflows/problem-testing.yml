@@ -1,0 +1,68 @@
+name: problem testing (trusted)
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/problem/') && github.repository == 'willyistaken/Contest-Setting-Tool'
+    runs-on: ubuntu-latest
+    outputs:
+      has_problems: ${{ steps.scope.outputs.has_problems }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install PyYAML==6.0.2
+      - name: Validate problem branch against main
+        id: scope
+        env:
+          SOURCE_DIR: ${{ github.workspace }}/source
+          HEAD_BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          BASE_SHA="$(git -C "$SOURCE_DIR" merge-base origin/main "$HEAD_SHA")"
+          export BASE_SHA
+          python trusted/system/ci/validate.py
+  import:
+    needs: validate
+    if: needs.validate.outputs.has_problems == 'true'
+    runs-on:
+      group: cst-testing
+      labels: cst-testing
+    concurrency:
+      group: cms-testing-import
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Revalidate and import into testing
+        env:
+          SOURCE_DIR: ${{ github.workspace }}/source
+          HEAD_BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          BASE_SHA="$(git -C "$SOURCE_DIR" merge-base origin/main "$HEAD_SHA")"
+          export BASE_SHA
+          python3 trusted/system/ci/validate.py
+          python3 trusted/system/ci/import_testing.py

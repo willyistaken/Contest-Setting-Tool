@@ -1,0 +1,51 @@
+name: problem
+on:
+  pull_request:
+  push:
+    branches: ['problem/**']
+permissions:
+  contents: read
+jobs:
+  problem:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install PyYAML==6.0.2
+      - name: Select changed problems
+        id: changed
+        env:
+          SOURCE_DIR: ${{ github.workspace }}/source
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          BASE_SHA="$(git -C "$SOURCE_DIR" merge-base "$BASE_SHA" "$HEAD_SHA")"
+          export BASE_SHA
+          python trusted/system/ci/validate.py
+      - name: Build verification image
+        if: steps.changed.outputs.has_problems == 'true'
+        run: docker build -t cst-build:local --target build -f trusted/system/docker/Dockerfile trusted
+      - name: Verify changed problems in Docker
+        if: steps.changed.outputs.has_problems == 'true'
+        env:
+          CHANGED_PROBLEMS: ${{ steps.changed.outputs.problems }}
+          SOURCE_DIR: ${{ github.workspace }}/source
+        run: python trusted/system/ci/check_problems.py
+  testing:
+    if: github.event_name == 'push'
+    # Keep this an explicit protected-main reference. Update the repository on adoption.
+    uses: willyistaken/Contest-Setting-Tool/.github/workflows/problem-testing.yml@main
