@@ -18,3 +18,16 @@ unique, including codes belonging to tasks without a contest.
 Run `system/scripts/check_contest.sh` to validate the manifest and ranking
 assets, check CMS name availability, and run the TMT checks and CMS loader
 for each listed problem.
+
+Run `system/scripts/import_contest.sh` to create a contest, its default
+group, and the listed tasks with active datasets. The import checks the
+contest name and all task codes before committing the contest to CMS.
+An existing contest name requires the update command.
+
+Set `ranking.enabled: true` to have production start the contest ranking
+on its next startup. The optional `ranking.logo` points to a PNG file,
+and `ranking.flags` points to a directory of flag images named for their
+teams. Paths are relative to the checkout. The scripts publish these
+assets as `/state/rankings/<name>/logo.png` and
+`/state/rankings/<name>/flags/`. The `enabled` file in that directory
+contains the CMS contest ID. Ranking defaults to disabled.

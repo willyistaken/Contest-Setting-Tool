@@ -2,13 +2,17 @@
 """Validate and manage contests using the production CMS configuration."""
 
 import argparse
+from datetime import datetime
 from pathlib import Path
 import sys
 import tarfile
 from tempfile import TemporaryDirectory
 import zipfile
 
-from contest_config import Manifest, unpack_bundle, unpack_task, yaml
+import yaml
+
+from contest_config import Manifest, unpack_bundle, unpack_task
+from contest_ranking import publish_ranking, ranking_lock, stage_ranking
 
 
 def load_tasks(work, codes):
@@ -36,7 +40,7 @@ def load_tasks(work, codes):
         )
         dataset.description = description
         tasks[code] = task
-    return tasks, cacher
+    return tasks
 
 
 def find_contest(session, manifest):
@@ -53,6 +57,46 @@ def find_tasks(session, manifest, contest):
         if contest is None or task.contest_id != contest.id:
             raise ValueError(f"Problem code {task.name} is already in use in CMS.")
     return {task.name: task for task in tasks}
+
+
+def lock_contests(session):
+    from sqlalchemy import text
+
+    session.execute(text("LOCK TABLE contests, tasks, groups IN SHARE ROW EXCLUSIVE MODE"))
+
+
+def require_import_name(contest, manifest):
+    if contest is not None:
+        raise ValueError(f"Contest {manifest.name} already exists. Use update_contest.sh.")
+
+
+def import_contest(session, manifest, tasks):
+    from cms.db import Contest, Group
+
+    contest = Contest(
+        name=manifest.name, description=manifest.description,
+        timezone=manifest.timezone, languages=manifest.languages,
+    )
+    group = Group(
+        name="default", start=manifest.start, stop=manifest.stop,
+        analysis_start=max(datetime(2100, 1, 1), manifest.stop),
+        analysis_stop=max(datetime(2100, 1, 1), manifest.stop),
+    )
+    contest.groups.append(group)
+    contest.main_group = group
+    for index, task in enumerate(tasks.values()):
+        task.num = index
+        contest.tasks.append(task)
+    session.add(contest)
+    return contest
+
+
+def store_files(work):
+    from cms.db.filecacher import FileCacher
+
+    cacher = FileCacher()
+    for blob in (work / "files").iterdir():
+        cacher.put_file_from_path(str(blob), "Contest package file")
 
 
 def run(args, work):
@@ -74,14 +118,34 @@ def run(args, work):
         get_language(language)
     with SessionGen() as session:
         contest = find_contest(session, manifest)
+        if args.operation == "import":
+            require_import_name(contest, manifest)
         find_tasks(session, manifest, contest)
-    load_tasks(work, manifest.problems)
-    print(f"Contest {manifest.name} passed preflight.")
+
+    tasks = load_tasks(work, manifest.problems)
+    if args.operation == "check":
+        print(f"Contest {manifest.name} passed preflight.")
+        return
+
+    with ranking_lock(), SessionGen() as session:
+        lock_contests(session)
+        contest = find_contest(session, manifest)
+        require_import_name(contest, manifest)
+        find_tasks(session, manifest, contest)
+        contest = import_contest(session, manifest, tasks)
+        session.flush()
+        contest_id = contest.id
+        with stage_ranking(work, manifest, contest_id) as stage:
+            if tasks:
+                store_files(work)
+            session.commit()
+            publish_ranking(stage, manifest.name)
+    print(f"Imported contest {manifest.name} (CMS ID {contest_id}).")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("manifest", "check"))
+    parser.add_argument("operation", choices=("manifest", "check", "import"))
     parser.add_argument("branch")
     args = parser.parse_args()
     try:
