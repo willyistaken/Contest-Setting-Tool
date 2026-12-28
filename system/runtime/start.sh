@@ -16,11 +16,13 @@ if (( EUID == 0 )); then
 fi
 umask 077
 python /opt/runtime/configure.py
-cmsInitDB
+# CMS creates custom domains without IF NOT EXISTS. Only initialize a blank DB.
+initialized=$(PGPASSWORD="$PASSWORD" psql -h "$INSTANCE-db" -U cms -AtX -c "SELECT to_regclass('public.contests')")
+if [[ -z "$initialized" ]]; then cmsInitDB; fi
 python /opt/runtime/bootstrap.py
 unset PASSWORD
 cmsLogService 0 &
 cmsResourceService 0 -a ALL &
-if [[ -f /opt/runtime/ranking.py ]]; then python /opt/runtime/ranking.py & fi
+python /opt/runtime/ranking.py &
 wait -n
 exit 1

@@ -19,3 +19,6 @@ WORKDIR /home/cmsuser
 ENV CMS_CONFIG=/tmp/cms.toml
 CMD ["bash", "/opt/runtime/start.sh"]
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends default-jdk-headless rustc ghc && rm -rf /var/lib/apt/lists/*
+# ScoringService notifies only proxy shard zero. Independent contest proxies
+# instead reconcile scores using the built-in sweep, with a shorter interval.
+RUN sed -i 's/self.start_sweeper(347.0)/self.start_sweeper(10.0)/' /opt/venv/lib/python*/site-packages/cms/service/ProxyService.py
