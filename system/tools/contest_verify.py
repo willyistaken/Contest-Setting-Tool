@@ -7,7 +7,7 @@ import time
 
 import yaml
 
-from contest_config import archive_path, LANGUAGES, ManifestLoader
+from contest_config import archive_path, unpack_task, LANGUAGES, ManifestLoader
 
 
 def verify_contest(work, manifest, contest, session, username):
@@ -29,6 +29,7 @@ def verify_contest(work, manifest, contest, session, username):
 
     tasks = {task.name: task for task in contest.tasks if task.name in manifest.problems}
     prepared = []
+    checked = set()
     for reference in references:
         if not isinstance(reference, dict) or reference.keys() != {"task", "language", "source", "score"}:
             raise ValueError("Each reference needs task, language, source and score.")
@@ -38,6 +39,11 @@ def verify_contest(work, manifest, contest, session, username):
         task = tasks[code]
         if not task.active_dataset or len(task.submission_format) != 1 or "%l" not in task.submission_format[0]:
             raise ValueError(f"{code}: verification requires an active dataset and one source file.")
+        if code not in checked:
+            expected = unpack_task(work / "packages" / f"{code}.zip", work / "tasks" / code)
+            if task.active_dataset.description != expected:
+                raise ValueError(f"{code}: the active CMS dataset differs from the checked package.")
+            checked.add(code)
         alias = reference["language"]
         if not isinstance(alias, str) or LANGUAGES.get(alias) not in contest.languages:
             raise ValueError(f"{code}: reference language must be enabled in CMS.")

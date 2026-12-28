@@ -16,6 +16,6 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 contest_bundle
 contest_cms check "$branch" < "$work/bundle.tar"
-tar -C "$work" -cf "$work/references.tar" contest.yaml \
+tar -C "$work" -cf "$work/references.tar" contest.yaml packages \
     -C "$references" verification.yaml solutions
 contest_cms verify "$branch" --username "$username" < "$work/references.tar"
