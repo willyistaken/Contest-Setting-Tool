@@ -1,0 +1,101 @@
+name: cst
+
+x-db: &db
+  image: postgres:16-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "cms"]
+    interval: 3s
+    timeout: 3s
+    retries: 20
+
+x-cms: &cms
+  image: cst-cms:local
+  build: ./docker
+  privileged: true
+  cgroup: private
+  restart: unless-stopped
+  stop_grace_period: 20s
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8888/"]
+    interval: 10s
+    timeout: 5s
+    retries: 15
+
+services:
+  testing-db:
+    <<: *db
+    profiles: [testing]
+    networks: [testing]
+    environment:
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: ${TESTING_PASSWORD:-}
+    volumes: [testing-db:/var/lib/postgresql/data]
+  production-db:
+    <<: *db
+    profiles: [production]
+    networks: [production]
+    environment:
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: ${PRODUCTION_PASSWORD:-}
+    volumes: [production-db:/var/lib/postgresql/data]
+  testing:
+    <<: *cms
+    profiles: [testing]
+    depends_on:
+      testing-db: {condition: service_healthy}
+    networks: [testing]
+    environment:
+      INSTANCE: testing
+      PASSWORD: ${TESTING_PASSWORD:-}
+      WORKERS: ${TESTING_WORKERS:-1}
+    volumes:
+      - ./runtime:/opt/runtime:ro
+      - ./tools:/opt/tools:ro
+      - testing-state:/state
+      - testing-routes:/routes
+  production:
+    <<: *cms
+    profiles: [production]
+    depends_on:
+      production-db: {condition: service_healthy}
+    networks: [production]
+    environment:
+      INSTANCE: production
+      PASSWORD: ${PRODUCTION_PASSWORD:-}
+      WORKERS: ${PRODUCTION_WORKERS:-2}
+    volumes:
+      - ./runtime:/opt/runtime:ro
+      - ./tools:/opt/tools:ro
+      - production-state:/state
+      - production-routes:/routes
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    networks: [testing, production]
+    volumes:
+      - ./nginx:/opt/nginx:ro
+      - ./certs:/etc/nginx/certs:ro
+      - testing-routes:/routes/testing:ro
+      - production-routes:/routes/production:ro
+    entrypoint: ["/bin/sh", "/opt/nginx/start.sh"]
+    environment:
+      TESTING_HOST: ${TESTING_HOST:-test.localhost}
+      PRODUCTION_HOST: ${PRODUCTION_HOST:-contest.localhost}
+      HTTPS_ENABLED: ${HTTPS_ENABLED:-false}
+      HTTPS_PORT: ${HTTPS_PORT:-443}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${TESTING_PORT:-8080}:8080"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PRODUCTION_PORT:-8081}:8081"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-80}:80"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTPS_PORT:-443}:443"
+networks:
+  testing:
+  production:
+volumes:
+  testing-db:
+  production-db:
+  testing-state:
+  production-state:
+  testing-routes:
+  production-routes:

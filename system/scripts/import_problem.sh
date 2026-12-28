@@ -14,5 +14,5 @@ trap 'rm -rf -- "$work"' EXIT
 
 "$system_dir/scripts/check_problem.sh" "$problem_dir" "$work/problem.zip"
 
-docker compose -f "$system_dir/compose.yaml" exec -T testing \
+docker compose -f "$system_dir/compose.yaml" exec -T -u cmsuser testing \
     python3 /opt/tools/problem_import.py "$code" < "$work/problem.zip"
