@@ -18,3 +18,4 @@ RUN useradd -m -u 2000 cmsuser && useradd -m isolate && mkdir -p /state /run/iso
 WORKDIR /home/cmsuser
 ENV CMS_CONFIG=/tmp/cms.toml
 CMD ["bash", "/opt/runtime/start.sh"]
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends default-jdk-headless rustc ghc && rm -rf /var/lib/apt/lists/*

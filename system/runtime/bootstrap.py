@@ -12,7 +12,8 @@ with SessionGen() as db:
         if not test:
             group = Group(name="Main")
             test = Contest(name="testing", description="Testing",
-                           languages=["C++23 / g++"], groups=[group], main_group=group)
+                           languages=["C++23 / g++", "C11 / gcc", "Python 3 / CPython",
+                                      "Rust (2024 edition)", "Java / JDK", "Haskell / ghc"], groups=[group], main_group=group)
             db.add(test)
         db.flush()
         marker = Path("/state/rankings/testing/enabled")
