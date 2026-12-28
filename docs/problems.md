@@ -40,10 +40,17 @@ system/scripts/import_problem.sh examples/aplusb
 ```
 
 The script verifies and exports the problem, then streams the ZIP to the
-`testing` service. CMS uses `cmsImportTask -L tps_task -u` to create or update
-the task in the named contest. A failed check leaves CMS untouched, and a
-failed CMS database import rolls back. A successful update applies to the
-existing default dataset.
+`testing` service. The importer refuses to run outside `testing`, validates
+the task code and archive contents, rejects task codes already owned outside
+the `testing` contest, and loads the package through the CMS TPS loader.
+Datasets are keyed by a SHA-256 digest of the exported file names and
+contents. An unchanged re-import skips database writes and leaves the testing
+ranking process untouched. When the package changes, the importer adds a new
+dataset (or reuses one matching an earlier digest), activates it, and updates
+task metadata, statements, and attachments without overwriting prior datasets
+or their submission results. A failed check leaves CMS untouched, and a failed
+database import rolls back. After a committed change, the importer touches
+`/state/rankings/testing/enabled` so the testing ranking process refreshes.
 
 See [TMT configuration and commands](https://github.com/Task-Management-Tools/tmt-cli),
 the [TMT CMS exporter](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/internal/exporters/cms_tps.py),
