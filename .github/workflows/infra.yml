@@ -1,0 +1,18 @@
+name: infra
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate both Compose profiles
+        run: docker compose -f system/compose.yaml --env-file system/.env.example --profile testing --profile production config -q
+      - name: Build verification image
+        run: docker build -t cst-build:local --target build -f system/docker/Dockerfile .
