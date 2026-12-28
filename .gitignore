@@ -1,0 +1,10 @@
+/cms-docker/
+/system-2025/
+/system/.env
+/system/certs/
+__pycache__/
+*.pyc
+/problems/*/testcases/*
+!/problems/*/testcases/hash.json
+/problems/*/sandbox/
+/problems/*/logs/
