@@ -42,7 +42,7 @@ jobs:
       group: cst-testing
       labels: cst-testing
     concurrency:
-      group: cms-testing-import
+      group: cms-testing-import-${{ github.ref }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
@@ -65,4 +65,4 @@ jobs:
           BASE_SHA="$(git -C "$SOURCE_DIR" merge-base origin/main "$HEAD_SHA")"
           export BASE_SHA
           python3 trusted/system/ci/validate.py
-          python3 trusted/system/ci/import_testing.py
+          flock /var/lock/cst-testing-import.lock python3 trusted/system/ci/import_testing.py
