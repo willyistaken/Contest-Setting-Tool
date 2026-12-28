@@ -1,0 +1,6 @@
+- {task: aplusb, language: C++23, source: aplusb.cpp, score: 100}
+- {task: aplusb, language: C, source: aplusb.c, score: 100}
+- {task: aplusb, language: Python3, source: aplusb.py, score: 100}
+- {task: aplusb, language: Java, source: aplusb.java, score: 100}
+- {task: aplusb, language: Rust, source: aplusb.rs, score: 100}
+- {task: aplusb, language: Haskell, source: aplusb.hs, score: 100}
