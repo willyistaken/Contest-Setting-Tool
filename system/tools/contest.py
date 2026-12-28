@@ -151,6 +151,14 @@ def run(args, work):
     from cms.db import SessionGen
     from cms.grading.languagemanager import get_language
 
+    if args.operation == "verify":
+        from contest_verify import verify_contest, wait_for_scores
+
+        with SessionGen() as session:
+            pending = verify_contest(work, manifest, find_contest(session, manifest), session, args.username)
+        wait_for_scores(pending)
+        return
+
     manifest.validate_assets(work)
     for language in manifest.languages:
         get_language(language)
@@ -207,11 +215,12 @@ def run(args, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("manifest", "check", "import", "update", "remove"))
+    parser.add_argument("operation", choices=("manifest", "check", "import", "update", "remove", "verify"))
     parser.add_argument("branch")
     parser.add_argument("--task")
     parser.add_argument("--confirm-ended", action="store_true")
     parser.add_argument("--remove-id", type=int)
+    parser.add_argument("--username")
     args = parser.parse_args()
     if args.task and args.operation not in ("update", "remove"):
         parser.error("--task requires update or remove")
@@ -221,6 +230,8 @@ def main():
         parser.error("remove requires --task")
     if args.remove_id is not None and args.operation != "remove":
         parser.error("--remove-id requires remove")
+    if args.operation == "verify" and not args.username:
+        parser.error("verify requires --username")
     try:
         with TemporaryDirectory(prefix="contest-") as temporary:
             run(args, Path(temporary))

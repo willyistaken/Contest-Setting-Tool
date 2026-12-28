@@ -57,3 +57,22 @@ Run `system/scripts/remove_task.sh CODE` to delete a CMS task outside the
 contest window. Type the task code at the terminal prompt to confirm.
 Deletion also removes its datasets and submissions. Remove the code from
 `contest.yaml` if later updates should leave the task absent.
+
+Run `system/scripts/verify_contest.sh` for the local TMT checks and CMS
+preflight. For an installed contest, run
+`system/scripts/verify_contest.sh --cms HIDDEN_USER REFERENCE_DIR` to also
+submit reference solutions against the active CMS datasets. Create a
+hidden contest participation for `HIDDEN_USER` first. The command supports
+single-source tasks, waits up to five minutes for results, and fails if
+compilation fails or a score differs. CMS retains the unofficial reference
+submissions for inspection.
+
+Put sources in `REFERENCE_DIR/solutions/` and provide
+`REFERENCE_DIR/verification.yaml` with the expected CMS scores.
+
+```yaml
+- task: aplusb
+  language: C++23
+  source: model.cpp
+  score: 100
+```
