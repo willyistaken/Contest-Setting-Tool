@@ -5,8 +5,10 @@ from cmscommon.crypto import hash_password
 
 with SessionGen() as db:
     if not db.query(Admin).filter_by(username="admin").first():
+        if not os.environ.get("ADMIN_PASSWORD"):
+            raise ValueError("Set the environment admin password in system/.env before first startup.")
         db.add(Admin(username="admin", name="admin", permission_all=True,
-                     authentication=hash_password(os.environ["PASSWORD"])))
+                     authentication=hash_password(os.environ["ADMIN_PASSWORD"])))
     if os.environ["INSTANCE"] == "testing":
         test = db.query(Contest).filter_by(name="testing").first()
         if not test:

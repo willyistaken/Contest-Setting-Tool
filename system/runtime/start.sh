@@ -22,7 +22,7 @@ python /opt/runtime/configure.py
 initialized=$(PGPASSWORD="$PASSWORD" psql -h "$INSTANCE-db" -U cms -AtX -c "SELECT to_regclass('public.contests')")
 if [[ -z "$initialized" ]]; then cmsInitDB; fi
 python /opt/runtime/bootstrap.py
-unset PASSWORD
+unset PASSWORD ADMIN_PASSWORD
 cmsLogService 0 &
 cmsResourceService 0 -a ALL &
 python /opt/runtime/ranking.py &

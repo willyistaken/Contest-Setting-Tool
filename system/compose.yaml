@@ -48,6 +48,7 @@ services:
     environment:
       INSTANCE: testing
       PASSWORD: ${TESTING_PASSWORD:-}
+      ADMIN_PASSWORD: ${TESTING_ADMIN_PASSWORD:-}
       WORKERS: ${TESTING_WORKERS:-1}
     volumes:
       - ./runtime:/opt/runtime:ro
@@ -63,6 +64,7 @@ services:
     environment:
       INSTANCE: production
       PASSWORD: ${PRODUCTION_PASSWORD:-}
+      ADMIN_PASSWORD: ${PRODUCTION_ADMIN_PASSWORD:-}
       WORKERS: ${PRODUCTION_WORKERS:-2}
     volumes:
       - ./runtime:/opt/runtime:ro
