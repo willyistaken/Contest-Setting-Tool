@@ -1,0 +1,12 @@
+@global-validation bounds
+
+@subtask samples 0
+pair 2 3
+
+@subtask full 100
+@include samples
+pair -7 4
+pair 0 0
+pair 1000000000 1000000000
+pair -1000000000 -1000000000
+pair 1000000000 -1000000000
