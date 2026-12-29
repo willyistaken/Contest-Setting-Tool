@@ -1,0 +1,21 @@
+Sweep for unsent ranking updates every 10 seconds instead of 347.
+
+Why: ScoringService notifies only ProxyService shard zero. The independent
+per-contest ranking proxies get score updates only through the sweep.
+
+Drop when: CMS notifies every contest's ProxyService of new scores, or makes
+the sweep interval configurable.
+
+diff --git a/cms/service/ProxyService.py b/cms/service/ProxyService.py
+index f59ea1d..9d382bf 100644
+--- a/cms/service/ProxyService.py
++++ b/cms/service/ProxyService.py
+@@ -282,7 +282,7 @@ class ProxyService(TriggeredService[ProxyOperation, ProxyExecutor]):
+         # example.
+         self.initialize()
+ 
+-        self.start_sweeper(347.0)
++        self.start_sweeper(10.0)
+ 
+     def _missing_operations(self):
+         """Return a generator of data to be sent to the rankings..

@@ -1,0 +1,89 @@
+Add the "C++23 / g++" language.
+
+Why: contests here use C++23, which the pinned CMS does not offer. The new
+module is upstream's cpp20_gpp.py with the standard changed to 23, registered
+as an entry point in setup.py.
+
+Drop when: the pinned CMS_REV ships its own C++23 language.
+
+diff --git a/cms/grading/languages/cpp23_gpp.py b/cms/grading/languages/cpp23_gpp.py
+new file mode 100644
+index 0000000..96a692d
+--- /dev/null
++++ b/cms/grading/languages/cpp23_gpp.py
+@@ -0,0 +1,63 @@
++#!/usr/bin/env python3
++
++# Contest Management System - http://cms-dev.github.io/
++# Copyright © 2024 Filippo Casarin <casarin.filippo17@gmail.com>
++#
++# This program is free software: you can redistribute it and/or modify
++# it under the terms of the GNU Affero General Public License as
++# published by the Free Software Foundation, either version 3 of the
++# License, or (at your option) any later version.
++#
++# This program is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU Affero General Public License for more details.
++#
++# You should have received a copy of the GNU Affero General Public License
++# along with this program.  If not, see <http://www.gnu.org/licenses/>.
++
++"""C++23 programming language definition."""
++
++from cms.grading import CompiledLanguage
++
++
++__all__ = ["Cpp23Gpp"]
++
++
++class Cpp23Gpp(CompiledLanguage):
++    """This defines the C++ programming language, compiled with g++ (the
++    version available on the system) using the C++23 standard.
++
++    """
++
++    @property
++    def name(self):
++        """See Language.name."""
++        return "C++23 / g++"
++
++    @property
++    def source_extensions(self):
++        """See Language.source_extensions."""
++        return [".cpp", ".cc", ".cxx", ".c++", ".C"]
++
++    @property
++    def header_extensions(self):
++        """See Language.header_extensions."""
++        return [".h"]
++
++    @property
++    def object_extensions(self):
++        """See Language.object_extensions."""
++        return [".o"]
++
++    def get_compilation_commands(self,
++                                 source_filenames, executable_filename,
++                                 for_evaluation=True):
++        """See Language.get_compilation_commands."""
++        command = ["/usr/bin/g++"]
++        if for_evaluation:
++            command += ["-DEVAL"]
++        command += ["-std=gnu++23", "-O2", "-pipe", "-static",
++                    "-s", "-o", executable_filename]
++        command += source_filenames
++        return [command]
+diff --git a/setup.py b/setup.py
+index c91c194..7934e90 100755
+--- a/setup.py
++++ b/setup.py
+@@ -168,6 +168,7 @@ setup(
+             "C++11 / g++=cms.grading.languages.cpp11_gpp:Cpp11Gpp",
+             "C++14 / g++=cms.grading.languages.cpp14_gpp:Cpp14Gpp",
+             "C++17 / g++=cms.grading.languages.cpp17_gpp:Cpp17Gpp",
++            "C++23 / g++=cms.grading.languages.cpp23_gpp:Cpp23Gpp",
+             "C++20 / g++=cms.grading.languages.cpp20_gpp:Cpp20Gpp",
+             "C11 / gcc=cms.grading.languages.c11_gcc:C11Gcc",
+             "C# / Mono=cms.grading.languages.csharp_mono:CSharpMono",

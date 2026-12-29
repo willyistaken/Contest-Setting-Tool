@@ -1,0 +1,23 @@
+Let Haskell programs create threads in the sandbox.
+
+Why: GHC 9.10 starts an RTS ticker thread, even when no other language in the
+contest (such as Java) requires multithreading.
+
+Drop when: upstream haskell_ghc.py sets requires_multithreading itself, or the
+installed GHC no longer starts that thread.
+
+diff --git a/cms/grading/languages/haskell_ghc.py b/cms/grading/languages/haskell_ghc.py
+index 9762d60..b57145e 100644
+--- a/cms/grading/languages/haskell_ghc.py
++++ b/cms/grading/languages/haskell_ghc.py
+@@ -32,6 +32,10 @@ class HaskellGhc(CompiledLanguage):
+ 
+     """
+ 
++    @property
++    def requires_multithreading(self):
++        return True
++
+     @property
+     def name(self):
+         """See Language.name."""
