@@ -1,5 +1,7 @@
 # Contest Setting Tool
 
+[繁體中文](README.zh-TW.md)
+
 A GitHub template for preparing programming contest problems with
 [TMT](https://github.com/Task-Management-Tools/tmt-cli) and judging them with
 [CMS](https://github.com/cms-dev/cms) in Docker.
