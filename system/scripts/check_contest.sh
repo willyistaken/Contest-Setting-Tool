@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/cms_tools.sh"
 
 contest_error() {
     printf 'Error: %s\n' "$*" >&2
@@ -15,11 +16,11 @@ contest_setup() {
         contest_error 'Check out a contest/<name> branch.'
     [[ -f "$root/contest.yaml" && ! -L "$root/contest.yaml" ]] ||
         contest_error 'The checkout must contain a regular contest.yaml file.'
+    cms_require production
 }
 
 contest_cms() {
-    docker compose -f "$scripts/../compose.yaml" exec -T -u cmsuser production \
-        python /opt/tools/contest.py "$@"
+    cms_tools python /opt/tools/contest.py "$@"
 }
 
 contest_bundle() {

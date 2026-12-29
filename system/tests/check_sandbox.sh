@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Deliberately hit a small memory limit in a reserved command-line box.
+# Deliberately hit a small memory limit in a reserved command-line box, inside a
+# running Worker of this machine: that container is what judges.
 set -euo pipefail
-cd "$(dirname "$0")/.."
-docker compose exec -T -u cmsuser testing bash -eu <<'CHECK'
+source "$(dirname -- "${BASH_SOURCE[0]}")/../scripts/cms_tools.sh"
+cms_load
+workers=$(docker ps --filter "label=com.docker.compose.project=cst-$CST_ENV" \
+    --format '{{.Label "com.docker.compose.service"}} {{.ID}}')
+worker=$(awk '$1 ~ /^worker-/ { print $2; exit }' <<<"$workers")
+[[ -n $worker ]] ||
+    cms_error "No cst-$CST_ENV Worker is running on this machine. Run system/scripts/up.sh on one that has a Worker."
+docker exec -i -u cmsuser "$worker" bash -eu <<'CHECK'
 isolate --version
 box=975
 isolate --box-id=$box --cg --init
