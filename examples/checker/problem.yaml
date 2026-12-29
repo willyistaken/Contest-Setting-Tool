@@ -1,0 +1,27 @@
+title: Split a Number
+short_name: checker
+description: Print any two positive integers with the given sum.
+
+input_extension: .in
+output_extension: .out
+judge_convention: cms
+problem_type: batch
+
+validator:
+  type: default
+
+solution:
+  type: default
+  time_limit: 1000 ms
+  memory_limit: 128 MiB
+  output_limit: unlimited
+
+answer_generation:
+  type: solution
+  filename: split.cpp
+
+checker:
+  type: custom
+  filename: split.cpp
+
+tmt_version: 0.1.0

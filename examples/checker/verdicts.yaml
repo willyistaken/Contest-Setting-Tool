@@ -1,0 +1,7 @@
+- filename: split.cpp
+  verdict: accepted
+- filename: half.cpp
+  verdict: wrong_answer
+  except:
+    - subtask: samples
+      verdict: accepted
