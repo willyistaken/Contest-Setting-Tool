@@ -1,6 +1,13 @@
-# Replace with your organization's maintainers when adopting this repository.
-* @willyistaken
+# Replace @willyistaken with your organization's maintainers team when adopting
+# this repository.
+#
+# Only infrastructure and contest configuration are owned. /problems/ and
+# /assets/ deliberately have no owner, so a setter's problem PR into contest/**
+# can merge once required checks pass. Do not add a catch-all `*` rule.
+# GitHub reads this file from the pull request's base branch.
 /.github/ @willyistaken
 /system/ @willyistaken
-/docs/github.md @willyistaken
 /contest.yaml @willyistaken
+# Setup and admin instructions that people copy into shells.
+/docs/ @willyistaken
+/README.md @willyistaken
