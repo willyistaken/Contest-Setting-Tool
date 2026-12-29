@@ -23,6 +23,9 @@ initialized=$(PGPASSWORD="$PASSWORD" psql -h "$INSTANCE-db" -U cms -AtX -c "SELE
 if [[ -z "$initialized" ]]; then cmsInitDB; fi
 python /opt/runtime/bootstrap.py
 unset PASSWORD ADMIN_PASSWORD
+# Config above stays private. CMS copies contestant output into the checker's
+# sandbox with the service umask, and the checker runs as another user.
+umask 022
 cmsLogService 0 &
 cmsResourceService 0 -a ALL &
 python /opt/runtime/ranking.py &
