@@ -1,4 +1,4 @@
-"""Manage the ranking assets consumed by the production startup script."""
+"""Manage the ranking assets consumed by the scoreboard container."""
 
 from contextlib import contextmanager
 import fcntl

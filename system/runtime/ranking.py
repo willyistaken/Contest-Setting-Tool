@@ -15,8 +15,6 @@ from sqlalchemy.orm import joinedload
 from cms.db import Participation
 
 routes = Path("/routes")
-# nginx runs on the same machine, so loopback is enough.
-bind = os.environ.get("RANKING_BIND", "127.0.0.1")
 running = {}
 
 
@@ -57,7 +55,8 @@ def start(marker, contest_id):
             link.symlink_to(marker.parent / item)
     port = 10000 + contest_id
     password = secrets.token_hex(32)
-    ranking = dict(bind_address=bind, http_port=port, username="cms",
+    # nginx runs on the same machine, so loopback is enough.
+    ranking = dict(bind_address="127.0.0.1", http_port=port, username="cms",
                    password=password, lib_dir=str(data), log_dir=str(data / "log"))
     server = data / "ranking.toml"
     server.write_text(tomlkit.dumps(ranking))

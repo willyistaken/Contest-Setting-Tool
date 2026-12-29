@@ -58,7 +58,6 @@ RUN python3 -m venv /opt/venv && pip install -c constraints.txt . pyyaml tomlkit
 RUN useradd -m -u 2000 cmsuser && useradd -m isolate && mkdir -p /state /run/isolate/locks && chown cmsuser /state && sed -i 's|^cg_root .*|cg_root = /sys/fs/cgroup|' /usr/local/etc/isolate
 WORKDIR /home/cmsuser
 ENV CMS_CONFIG=/tmp/cms.toml
-CMD ["bash", "/opt/runtime/start.sh"]
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends default-jdk-headless rustc ghc && rm -rf /var/lib/apt/lists/*
 # `cst-toolchain` prints what judges here, to compare across machines.
 ENV CST_CMS_REV=$CMS_REV CST_ISOLATE_REV=$ISOLATE_REV
