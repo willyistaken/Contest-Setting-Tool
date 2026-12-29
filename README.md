@@ -151,6 +151,8 @@ To import a problem by hand, check out its branch anywhere and run:
 
 A self-hosted GitHub Actions runner on the testing host imports every push to a
 `problem/<code>` branch automatically.
+Without a runner, each problem push leaves an `import` job waiting in the
+Actions tab until GitHub drops it; that is harmless.
 
 1. Make sure `python3`, `python3-yaml`, and `flock` (`util-linux`) are
    installed. Create a dedicated user for the runner, add it to the `docker`
