@@ -1,8 +1,8 @@
 """Testing runner entry point; only trusted main code runs on the host."""
 import os
 from pathlib import Path
-import subprocess
 
+from run_script import run_script
 from validate import IDENTIFIER
 
 branch = os.environ["HEAD_BRANCH"]
@@ -16,4 +16,4 @@ problem = root / "problems" / code
 if problem.is_symlink() or not problem.is_dir():
     raise ValueError("problem directory is missing or is a symlink")
 script = Path(__file__).resolve().parents[1] / "scripts" / "import_problem.sh"
-subprocess.run(["bash", str(script), str(problem)], check=True)
+run_script(script, str(problem))

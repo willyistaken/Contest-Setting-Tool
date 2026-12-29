@@ -7,6 +7,7 @@ jobs:
   validate:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/problem/') && github.repository == 'willyistaken/Contest-Setting-Tool'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       has_problems: ${{ steps.scope.outputs.has_problems }}
     steps:
@@ -41,6 +42,8 @@ jobs:
     runs-on:
       group: cst-testing
       labels: cst-testing
+    # Covers waiting for the host lock plus CST_CHECK_TIMEOUT (30 min by default).
+    timeout-minutes: 90
     concurrency:
       group: cms-testing-import-${{ github.ref }}
       cancel-in-progress: false
@@ -65,4 +68,5 @@ jobs:
           BASE_SHA="$(git -C "$SOURCE_DIR" merge-base origin/main "$HEAD_SHA")"
           export BASE_SHA
           python3 trusted/system/ci/validate.py
-          flock /var/lock/cst-testing-import.lock python3 trusted/system/ci/import_testing.py
+          # exec + --no-fork make Python receive job cancellation signals itself.
+          exec flock --no-fork /var/lock/cst-testing-import.lock python3 trusted/system/ci/import_testing.py
