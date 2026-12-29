@@ -8,6 +8,5 @@
 /.github/ @willyistaken
 /system/ @willyistaken
 /contest.yaml @willyistaken
-# Setup and admin instructions that people copy into shells.
-/docs/ @willyistaken
+# Setup instructions that people copy into shells.
 /README.md @willyistaken

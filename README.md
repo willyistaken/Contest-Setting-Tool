@@ -78,8 +78,12 @@ git commit -m "Add graph"
 git push -u origin problem/graph
 ```
 
-Then open a pull request from `problem/graph` into `contest/final`, and list
-`graph` under `problems` in that branch's `contest.yaml`.
+Then open a pull request from `problem/graph` into `contest/final`. It merges
+once the checks pass. A maintainer then lists `graph` under `problems` in that
+branch's `contest.yaml` (admin bypass; pull requests cannot change it).
+
+Problem checks are capped at 8 GB memory, 4096 processes, 4 CPUs and 30 minutes.
+A failure naming `CST_CHECK_*` means a cap was hit.
 
 ## 5. Run a contest on the judge machine
 
