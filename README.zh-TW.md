@@ -97,8 +97,10 @@ GitHub。
 
 ## 3. 測試用 CMS（選用）
 
-出題者在比賽前於此試題。請用和評測機不同的另一台機器：x86-64 Linux，具備
-cgroup v2、Docker、Compose v2 和 Git。
+出題者在比賽前於此試題。它和評測機是兩套獨立的安裝：各有自己的 clone 和
+`system/.env`。盡量用另一台機器。若在同一台機器上，不要同時執行兩套。
+
+需要 x86-64 Linux，具備 cgroup v2、Docker、Compose v2、Git 和 Python 3.11 以上。
 
 1. 取得工具。
 
@@ -108,8 +110,11 @@ cgroup v2、Docker、Compose v2 和 Git。
    cd /srv/cst
    ```
 
-2. 設定密碼。在 `system/.env` 中設定 `TESTING_PASSWORD` 和
-   `TESTING_ADMIN_PASSWORD`（例如 `openssl rand -hex 32`）。
+2. 設定。在 `system/.env` 中設定：
+   - `CST_ENV=testing`
+   - `DATABASE_URL`：把 `CHANGE_ME` 換成新密碼
+   - `WEB_SECRET`：`openssl rand -hex 16` 的輸出
+   - `ADMIN_PASSWORD`
 
    ```sh
    cp system/.env.example system/.env
@@ -121,8 +126,7 @@ cgroup v2、Docker、Compose v2 和 Git。
 
    ```sh
    docker build --target build -t cst-build:local system/docker
-   docker build -t cst-cms:local system/docker
-   docker compose -f system/compose.yaml --profile testing up -d --no-build --wait
+   system/scripts/up.sh
    system/tests/check_sandbox.sh
    ```
 
@@ -169,14 +173,15 @@ cgroup v2、Docker、Compose v2 和 Git。
 備註：
 
 - 沒有 runner？推送題目後 Actions 裡會留下一個等待中的 `import` job。無害。
-- `main` 有更新？`git -C /srv/cst pull`；若 `system/docker/` 有變動，重新建置（步驟 3）。
+- `main` 有更新？`git -C /srv/cst pull`，然後重做步驟 3。
+- 停止：`docker compose -p cst-testing down`（資料會保留）。
 - HTTPS 與其他：[Testing runner](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#testing-runner)、
   [nginx and TLS](https://github.com/willyistaken/Contest-Setting-Tool/wiki/nginx-and-TLS)。
 
 ## 4. 比賽當天（主辦方）
 
-評測機：x86-64 Linux，具備 cgroup v2、Docker、Compose v2 和 Git。Clone 之後不需要
-GitHub。
+評測機：x86-64 Linux，具備 cgroup v2、Docker、Compose v2、Git 和 Python 3.11 以上。
+Clone 之後不需要 GitHub。
 
 1. 取得比賽內容。
 
@@ -185,8 +190,11 @@ GitHub。
    cd contest
    ```
 
-2. 設定密碼。在 `system/.env` 中設定 `PRODUCTION_PASSWORD` 和
-   `PRODUCTION_ADMIN_PASSWORD`（例如 `openssl rand -hex 32`）。
+2. 設定。在 `system/.env` 中設定：
+   - `CST_ENV=production`
+   - `DATABASE_URL`：把 `CHANGE_ME` 換成新密碼
+   - `WEB_SECRET`：`openssl rand -hex 16` 的輸出
+   - `ADMIN_PASSWORD`
 
    ```sh
    cp system/.env.example system/.env
@@ -198,8 +206,8 @@ GitHub。
 
    ```sh
    docker build --target build -t cst-build:local system/docker
-   docker build -t cst-cms:local system/docker
-   docker compose -f system/compose.yaml --profile production up -d --no-build --wait
+   system/scripts/up.sh
+   system/tests/check_sandbox.sh
    ```
 
 4. 匯入。
@@ -222,6 +230,8 @@ GitHub。
 
 備註：
 
+- 多台機器？[Multiple machines](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Multiple-machines)。
+- `git pull` 後 `system/` 有變動？再執行一次 `system/scripts/up.sh`。比賽中不要做。
 - 只監聽 `127.0.0.1`。對外開放前請先看：
   [exposure](https://github.com/willyistaken/Contest-Setting-Tool/wiki/nginx-and-TLS#exposure)。
 - 沒有網路？[Offline deployment](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Offline-deployment)。

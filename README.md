@@ -100,8 +100,11 @@ Notes:
 
 ## 3. Testing CMS (optional)
 
-Setters try problems here before the contest. Use a separate machine from the
-judge machine: x86-64 Linux with cgroup v2, Docker, Compose v2 and Git.
+Setters try problems here before the contest. It is a separate installation from
+the judge: its own clone and `system/.env`. Use another machine if you can. On
+one machine, don't run both at the same time.
+
+Needs x86-64 Linux with cgroup v2, Docker, Compose v2, Git and Python 3.11+.
 
 1. Get the tooling.
 
@@ -111,8 +114,11 @@ judge machine: x86-64 Linux with cgroup v2, Docker, Compose v2 and Git.
    cd /srv/cst
    ```
 
-2. Set passwords. In `system/.env`, set `TESTING_PASSWORD` and
-   `TESTING_ADMIN_PASSWORD` (e.g. `openssl rand -hex 32`).
+2. Configure. In `system/.env`, set:
+   - `CST_ENV=testing`
+   - `DATABASE_URL`: replace `CHANGE_ME` with a new password
+   - `WEB_SECRET`: output of `openssl rand -hex 16`
+   - `ADMIN_PASSWORD`
 
    ```sh
    cp system/.env.example system/.env
@@ -124,8 +130,7 @@ judge machine: x86-64 Linux with cgroup v2, Docker, Compose v2 and Git.
 
    ```sh
    docker build --target build -t cst-build:local system/docker
-   docker build -t cst-cms:local system/docker
-   docker compose -f system/compose.yaml --profile testing up -d --no-build --wait
+   system/scripts/up.sh
    system/tests/check_sandbox.sh
    ```
 
@@ -172,15 +177,15 @@ Done. Steps 6–8 make every push to `problem/<code>` import automatically.
 Notes:
 
 - No runner? Problem pushes leave a waiting `import` job in Actions. Harmless.
-- `main` changed? `git -C /srv/cst pull`, and rebuild (step 3) if
-  `system/docker/` changed.
+- `main` changed? `git -C /srv/cst pull`, then repeat step 3.
+- Stop it: `docker compose -p cst-testing down` (data is kept).
 - HTTPS and more: [Testing runner](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#testing-runner),
   [nginx and TLS](https://github.com/willyistaken/Contest-Setting-Tool/wiki/nginx-and-TLS).
 
 ## 4. Contest day (organiser)
 
-Judge machine: x86-64 Linux with cgroup v2, Docker, Compose v2 and Git. No
-GitHub needed after cloning.
+Judge machine: x86-64 Linux with cgroup v2, Docker, Compose v2, Git and Python
+3.11+. No GitHub needed after cloning.
 
 1. Get the contest.
 
@@ -189,8 +194,11 @@ GitHub needed after cloning.
    cd contest
    ```
 
-2. Set passwords. In `system/.env`, set `PRODUCTION_PASSWORD` and
-   `PRODUCTION_ADMIN_PASSWORD` (e.g. `openssl rand -hex 32`).
+2. Configure. In `system/.env`, set:
+   - `CST_ENV=production`
+   - `DATABASE_URL`: replace `CHANGE_ME` with a new password
+   - `WEB_SECRET`: output of `openssl rand -hex 16`
+   - `ADMIN_PASSWORD`
 
    ```sh
    cp system/.env.example system/.env
@@ -202,8 +210,8 @@ GitHub needed after cloning.
 
    ```sh
    docker build --target build -t cst-build:local system/docker
-   docker build -t cst-cms:local system/docker
-   docker compose -f system/compose.yaml --profile production up -d --no-build --wait
+   system/scripts/up.sh
+   system/tests/check_sandbox.sh
    ```
 
 4. Import.
@@ -226,6 +234,9 @@ GitHub needed after cloning.
 
 Notes:
 
+- Several machines? [Multiple machines](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Multiple-machines).
+- `system/` changed after `git pull`? Run `system/scripts/up.sh` again. Not
+  during a contest.
 - Listens on `127.0.0.1` only. Before opening it up:
   [exposure](https://github.com/willyistaken/Contest-Setting-Tool/wiki/nginx-and-TLS#exposure).
 - No internet? [Offline deployment](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Offline-deployment).
