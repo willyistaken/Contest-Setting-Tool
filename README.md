@@ -5,11 +5,32 @@
 Set contest problems with [TMT](https://github.com/Task-Management-Tools/tmt-cli),
 judge them with [CMS](https://github.com/cms-dev/cms) in Docker.
 
-- `main`: tooling. Setters don't touch it.
-- `problem/<code>`: one branch per problem.
-- `contest/<name>`: one branch per contest, with `contest.yaml`.
+## How it works
 
-Details: [wiki](https://github.com/willyistaken/Contest-Setting-Tool/wiki).
+```mermaid
+flowchart LR
+    setter(["Setter"]) -->|"push"| prob["problem/code"]
+    prob -->|"auto import (optional)"| test[("Testing CMS")]
+    prob -->|"pull request"| contest["contest/name<br/>contest.yaml"]
+    main["main<br/>tooling"] -.->|"merge updates"| contest
+    org(["Organiser"]) -->|"edit problem list"| contest
+    contest -->|"git clone"| judge[("Judge machine<br/>production CMS")]
+```
+
+Problem setters write problems locally with TMT on `problem/<code>` branches and
+open pull requests into a `contest/<name>` branch. Organisers keep scripts and
+Docker tooling on `main`, maintain `contest.yaml` on `contest/<name>`, and can
+optionally run a testing CMS that imports problem pushes automatically. On
+contest day, the judge machine runs CMS from a plain `git clone` of
+`contest/<name>` and needs no GitHub connection at runtime.
+
+- `main` — tooling (scripts, Docker files, workflows). Setters do not change it.
+- `problem/<code>` — one branch per problem; only `problems/<code>/` changes there.
+- `contest/<name>` — one branch per contest; holds `contest.yaml` and merged problems.
+
+Detailed documentation lives in the
+[wiki](https://github.com/willyistaken/Contest-Setting-Tool/wiki). Repositories
+created from this template do not get a copy of the wiki, so read it there.
 
 ## 1. Repository (organiser)
 

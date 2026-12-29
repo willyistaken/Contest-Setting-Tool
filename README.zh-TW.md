@@ -5,11 +5,30 @@
 用 [TMT](https://github.com/Task-Management-Tools/tmt-cli) 出競賽題目，
 用 Docker 裡的 [CMS](https://github.com/cms-dev/cms) 評測。
 
-- `main`：工具。出題者不要動。
-- `problem/<code>`：一題一個分支。
-- `contest/<name>`：一場比賽一個分支，內有 `contest.yaml`。
+## 運作方式
 
-詳細文件：[wiki](https://github.com/willyistaken/Contest-Setting-Tool/wiki)。
+```mermaid
+flowchart LR
+    setter(["出題者"]) -->|"push"| prob["problem/code"]
+    prob -->|"自動匯入（選用）"| test[("測試用 CMS")]
+    prob -->|"pull request"| contest["contest/name<br/>contest.yaml"]
+    main["main<br/>工具"] -.->|"合併更新"| contest
+    org(["主辦方"]) -->|"編輯題目清單"| contest
+    contest -->|"git clone"| judge[("評測機<br/>正式 CMS")]
+```
+
+出題者在本機的 `problem/<code>` 分支上用 TMT 出題，再開 pull request 合併到
+`contest/<name>` 分支。主辦方在 `main` 上維護腳本與 Docker 工具，在
+`contest/<name>` 上維護 `contest.yaml`，也可以選擇架一套測試用 CMS，自動匯入推送上來的題目。比賽當天，評測機從 `contest/<name>` 直接 `git clone` 後執行 CMS，執行期間不需要連上
+GitHub。
+
+- `main` — 工具（腳本、Docker 檔案、workflow）。出題者不會修改它。
+- `problem/<code>` — 一題一個分支；分支上只有 `problems/<code>/` 會變動。
+- `contest/<name>` — 一場比賽一個分支；放 `contest.yaml` 和合併進來的題目。
+
+詳細文件在
+[wiki](https://github.com/willyistaken/Contest-Setting-Tool/wiki)。用這個 template
+建立的儲存庫不會複製 wiki，請到原處閱讀。
 
 ## 1. 儲存庫（主辦方）
 
