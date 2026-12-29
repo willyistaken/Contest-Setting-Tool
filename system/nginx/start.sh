@@ -4,7 +4,7 @@ export LC_ALL=C
 
 # One site per machine: up.sh runs nginx on the main machine, on the host
 # network, and passes the upstreams from cms.toml.
-: "${INSTANCE:?}" "${CWS_UPSTREAM:?}" "${AWS_UPSTREAM:?}"
+: "${INSTANCE:?}" "${CWS_UPSTREAMS:?}" "${AWS_UPSTREAM:?}"
 SITE_HOST=${SITE_HOST:-contest.localhost}
 BIND_ADDRESS=${BIND_ADDRESS:-127.0.0.1}
 SITE_PORT=${SITE_PORT:-8081}
@@ -41,6 +41,27 @@ check_port() {
 check_port SITE_PORT "$SITE_PORT"
 check_port HTTP_PORT "$HTTP_PORT"
 check_port HTTPS_PORT "$HTTPS_PORT"
+
+# CWS_UPSTREAMS is a space-separated list of HOST:PORT, IPv6 hosts in brackets.
+case "$CWS_UPSTREAMS" in
+    *[!]A-Za-z0-9.:\ []*) die "invalid CWS_UPSTREAMS: $CWS_UPSTREAMS" ;;
+esac
+CWS_SERVERS=
+set -f # an IPv6 bracket is also a glob
+for upstream in $CWS_UPSTREAMS; do
+    case "$upstream" in
+        \[*:*\]:*) host=${upstream%]:*}; host=${host#\[} ;;
+        *:*:*|*[][]*) die "invalid ContestWebServer upstream: $upstream" ;;
+        *:*) host=${upstream%:*} ;;
+        *) die "invalid ContestWebServer upstream: $upstream" ;;
+    esac
+    case "$host" in ''|*[][]*) die "invalid ContestWebServer upstream: $upstream" ;; esac
+    check_port "ContestWebServer upstream port" "${upstream##*:}"
+    CWS_SERVERS="$CWS_SERVERS    server $upstream max_fails=1 fail_timeout=10s;
+"
+done
+set +f
+[ -n "$CWS_SERVERS" ] || die "CWS_UPSTREAMS is empty"
 
 if [ "$HTTPS_ENABLED" = true ]; then
     [ -f "$CERT" ] && [ -r "$CERT" ] && [ -s "$CERT" ] || die "missing $CERT"
@@ -85,6 +106,9 @@ location ^~ /ranking/ { if (\$request_method !~ ^(GET|HEAD)\$) { return 403; } r
 location / {
     proxy_pass http://cst_cws;
     include ${SNIP}/proxy.conf;
+    add_header Set-Cookie \$cst_set_route always;
+    # A powered-off machine must not hold a request for the default minute.
+    proxy_connect_timeout 3s;
     client_max_body_size 50m;
 }
 EOF
@@ -142,13 +166,29 @@ sync_routes() {
 write_site
 sync_routes init
 
+secure=
+[ "$HTTPS_ENABLED" != true ] || secure="; Secure"
+
 {
     # Each web server has its own upstream block, so more can be added.
     cat <<EOF
 server_tokens off;
 absolute_redirect off;
 server_names_hash_bucket_size 512;
-upstream cst_cws { server ${CWS_UPSTREAM}; }
+# Each browser stays on one ContestWebServer, because a server keeps its users'
+# notifications in memory. CMS's login cookie changes on every request and a
+# school often shares one address, so nginx sets a random cookie of its own.
+map \$cookie_cst_route \$cst_route {
+    "~^[0-9a-f]{32}\$" \$cookie_cst_route;
+    default \$request_id;
+}
+map \$cookie_cst_route \$cst_set_route {
+    "~^[0-9a-f]{32}\$" "";
+    default "cst_route=\$request_id; Path=/; HttpOnly; SameSite=Lax${secure}";
+}
+upstream cst_cws {
+    hash \$cst_route consistent;
+${CWS_SERVERS}}
 upstream cst_aws { server ${AWS_UPSTREAM}; }
 EOF
     if [ "$HTTPS_ENABLED" = true ]; then

@@ -33,10 +33,6 @@ def die(message):
     sys.exit(1)
 
 
-def warn(message):
-    print(f"Warning: {message}", file=sys.stderr)
-
-
 def load_settings():
     """Return the .env settings and the directory for generated files.
 
@@ -228,19 +224,15 @@ def database_service(db):
     )
 
 
-def nginx_service(env, site, listeners, here):
-    # Only one ContestWebServer until nginx routes by login cookie.
+def nginx_service(env, site, listeners):
     servers = [listener for (name, _), listener in sorted(listeners.items())
                if name == "ContestWebServer"]
-    if len(servers) > 1:
-        warn("nginx sends every contestant to one ContestWebServer for now.")
-    local = [listener for listener in servers if here(listener[0])]
     return dict(
         image="nginx:alpine", network_mode="host", restart="unless-stopped",
         entrypoint=["/bin/sh", "/opt/nginx/start.sh"],
         environment=escape(dict(
             site, INSTANCE=env,
-            CWS_UPSTREAM=join_address(*(local or servers)[0]),
+            CWS_UPSTREAMS=" ".join(join_address(*server) for server in servers),
             AWS_UPSTREAM=join_address(*listeners["AdminWebServer", 0]),
             CST_CONFIG_HASH=digest(SYSTEM / "nginx" / "start.sh"))),
         volumes=escape([bind(SYSTEM / "nginx", "/opt/nginx"),
@@ -346,7 +338,7 @@ def generate():
         scoreboard = container("scoreboard", **depends)
         scoreboard["volumes"].append(volume("routes", "/routes"))
         services["scoreboard"] = scoreboard
-        services["nginx"] = nginx_service(env, site, listeners, here)
+        services["nginx"] = nginx_service(env, site, listeners)
         volumes["routes"] = {}
 
     generated.mkdir(mode=0o700, exist_ok=True)
