@@ -1,0 +1,56 @@
+Resend changed scores, and sweep every 10 seconds instead of 347.
+
+Why: ScoringService notifies only ProxyService shard zero. The independent
+per-contest ranking proxies get score updates only through the sweep. The
+upstream sweep skips every submission already sent, so a rejudge that changes
+a score never reaches the scoreboard. The proxy now remembers the score and
+ranking details it sent, and sends them again when they differ.
+
+Drop when: CMS notifies every contest's ProxyService of new and changed
+scores, or its sweep resends changed scores at a configurable interval.
+
+diff --git a/cms/service/ProxyService.py b/cms/service/ProxyService.py
+index f59ea1d..ec5089d 100644
+--- a/cms/service/ProxyService.py
++++ b/cms/service/ProxyService.py
+@@ -268,7 +268,8 @@ class ProxyService(TriggeredService[ProxyOperation, ProxyExecutor]):
+ 
+         # Store what data we already sent to rankings, to avoid
+         # sending it twice.
+-        self.scores_sent_to_rankings: set[int] = set()
++        # For scores, remember the values sent: a rejudge changes them.
++        self.scores_sent_to_rankings: dict[int, tuple[float, list[str]]] = {}
+         self.tokens_sent_to_rankings: set[int] = set()
+ 
+         # Create one executor for each ranking.
+@@ -282,7 +283,7 @@ class ProxyService(TriggeredService[ProxyOperation, ProxyExecutor]):
+         # example.
+         self.initialize()
+ 
+-        self.start_sweeper(347.0)
++        self.start_sweeper(10.0)
+ 
+     def _missing_operations(self):
+         """Return a generator of data to be sent to the rankings..
+@@ -302,7 +303,8 @@ class ProxyService(TriggeredService[ProxyOperation, ProxyExecutor]):
+                     continue
+ 
+                 if sr.scored() and \
+-                        submission.id not in self.scores_sent_to_rankings:
++                        self.scores_sent_to_rankings.get(submission.id) != \
++                        (sr.score, sr.ranking_score_details):
+                     for operation in self.operations_for_score(submission):
+                         self.enqueue(operation)
+                         counter += 1
+@@ -407,8 +409,9 @@ class ProxyService(TriggeredService[ProxyOperation, ProxyExecutor]):
+         if submission_result is not None and submission_result.scored():
+             subchange_data["score"] = submission_result.score
+             subchange_data["extra"] = submission_result.ranking_score_details
+-
+-        self.scores_sent_to_rankings.add(submission.id)
++            self.scores_sent_to_rankings[submission.id] = (
++                submission_result.score,
++                submission_result.ranking_score_details)
+ 
+         return [
+             ProxyOperation(ProxyExecutor.SUBMISSION_TYPE,
