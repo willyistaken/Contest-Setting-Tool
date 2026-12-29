@@ -80,6 +80,8 @@ Notes:
 - Branch problems from `main`, not from the contest branch.
 - Checks are capped at 8 GB, 4096 processes, 4 CPUs, 30 minutes. `CST_CHECK_*`
   in an error means a cap was hit.
+- How to write a problem with TMT: [TMT guide](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/README.md),
+  [problem.yaml reference](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/docs/problem-yaml.md).
 - More: [Problem setting](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Problem-setting).
 
 ## 3. Testing CMS (optional)

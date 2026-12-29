@@ -80,6 +80,8 @@
 - 題目分支要從 `main` 開，不是從比賽分支。
 - 檢查上限為 8 GB、4096 個 process、4 顆 CPU、30 分鐘。錯誤中出現 `CST_CHECK_*`
   表示超過上限。
+- 用 TMT 出題：[TMT 指南](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/README.md)、
+  [problem.yaml 說明](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/docs/problem-yaml.md)。
 - 更多：[Problem setting](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Problem-setting)。
 
 ## 3. 測試用 CMS（選用）
