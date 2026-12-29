@@ -5,12 +5,22 @@ permissions:
   contents: read
 jobs:
   validate:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/problem/') && github.repository == 'willyistaken/Contest-Setting-Tool'
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/problem/')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       has_problems: ${{ steps.scope.outputs.has_problems }}
     steps:
+      - name: Check repository name
+        env:
+          # Set to your OWNER/REPO, together with the uses: line in problem-push.yml.
+          EXPECTED: willyistaken/Contest-Setting-Tool
+          ACTUAL: ${{ github.repository }}
+        run: |
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::This repository is $ACTUAL, but the workflows name $EXPECTED. Set $ACTUAL in .github/workflows/problem-testing.yml (EXPECTED) and in the uses: line of .github/workflows/problem-push.yml, then merge into main."
+            exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}

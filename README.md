@@ -42,7 +42,8 @@ Do not register a runner before reading them.
    runner group `cst-testing` with access to this repository and selected
    workflow `ORG/REPO/.github/workflows/problem-testing.yml@refs/heads/main`.
 2. Set `ORG/REPO` in the `uses:` line of `.github/workflows/problem-push.yml` and
-   in the repository guard of `.github/workflows/problem-testing.yml`.
+   in `EXPECTED:` of `.github/workflows/problem-testing.yml`. Until both match,
+   problem pushes fail with an error naming the repository.
 3. Set up the testing host and register the runner.
 
 ## 4. Set a problem
