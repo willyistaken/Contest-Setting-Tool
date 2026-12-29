@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stage the upstream tooling changes between two pinned commits on a review branch.
-# Never commits or pushes. See docs/updates.md.
+# Never commits or pushes. See
+# https://github.com/willyistaken/Contest-Setting-Tool/wiki/Updating-the-template
 set -euo pipefail
 
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
@@ -22,7 +23,7 @@ git fetch --quiet --no-tags -- "$upstream" "$old" "$new"
 
 # Tooling only: contest data, problems, secrets and CODEOWNERS stay local.
 paths=(
-    .github system docs templates examples .gitignore
+    .github system templates examples .gitignore
     ':(exclude).github/CODEOWNERS'
     ':(exclude)system/certs'
     ':(exclude,glob)**/.env'
