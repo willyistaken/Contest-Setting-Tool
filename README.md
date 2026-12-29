@@ -13,23 +13,26 @@ Compose v2, Bash and Git.
 ## 1. Create your repository
 
 1. Click **Use this template** → **Create a new repository**.
-2. Make it **private**: it holds unreleased problems. Branch protection on a
-   private repository needs a paid plan (GitHub Team for organizations).
+2. Make it **private**: it holds unreleased problems.
+3. Add only trusted people as collaborators. This guide assumes no branch
+   protection, which is what a free private repository gets: anyone with write
+   access can push to any branch and run code on the testing host.
+
+Branch protection, rulesets and an organization runner group are optional
+hardening for paid plans or public repositories:
+[Repository settings](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#repository-settings).
 
 ## 2. GitHub settings
 
-Details: [GitHub and testing runner](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#repository-settings)
+1. Replace `@willyistaken` in `.github/CODEOWNERS` with your maintainers. Without
+   branch protection this only requests their review.
+2. Set your `OWNER/REPO` in the `uses:` line of
+   `.github/workflows/problem-push.yml` and in `EXPECTED:` of
+   `.github/workflows/problem-testing.yml`. Until both match, problem pushes fail
+   with an error naming the repository.
+3. Settings → Actions → General: read-only workflow token.
 
-1. Replace `@willyistaken` in `.github/CODEOWNERS` with your maintainers team.
-2. Open a first pull request so the checks run once and can be selected.
-3. Branch protection on `main`: pull request with 1 approval, code-owner review,
-   required checks `lint`, `contest`, `problem-pr`, `infra`.
-4. Branch ruleset on `contest/**`: pull request with 0 approvals, code-owner
-   review, required checks `contest` and `problem-pr`, no force push or
-   deletion, admin bypass.
-5. Tag ruleset: block the tag `main`.
-6. Settings → Actions → General: read-only workflow token; require approval for
-   fork pull request workflows from external contributors.
+Commit both changes to `main`.
 
 ## 3. Testing host
 
@@ -67,34 +70,38 @@ To import a setter's problem by hand, check out its branch anywhere and run
 
 ### Deploy problem pushes automatically (optional)
 
-Read the wiki section linked above before registering a runner.
+A self-hosted GitHub Actions runner on the testing host imports every push to a
+`problem/<code>` branch.
 
-1. Organization owner, once: move the repository to the organization; create the
-   runner group `cst-testing` with access to this repository and selected
-   workflow `ORG/REPO/.github/workflows/problem-testing.yml@refs/heads/main`.
-2. Set `ORG/REPO` in the `uses:` line of `.github/workflows/problem-push.yml` and
-   in `EXPECTED:` of `.github/workflows/problem-testing.yml`. Until both match,
-   problem pushes fail with an error naming the repository.
-3. On the testing host, as the runner's user (in the `docker` group, owning
-   `/srv/cst`):
+1. Create a user for the runner, add it to the `docker` group, and give it
+   `/srv/cst` (`sudo chown -R <runner-user> /srv/cst`).
+2. As that user, create the import lock (kept across reboots):
 
    ```sh
    echo "f /run/lock/cst-testing-import.lock 0600 $USER $USER -" | sudo tee /etc/tmpfiles.d/cst.conf
    sudo systemd-tmpfiles --create
-   # Download the runner from ORG Settings → Actions → Runners → New self-hosted runner, then:
-   ./config.sh --url https://github.com/ORG --token <TOKEN> --runnergroup cst-testing --labels cst-testing --name judge-testing
+   ```
+
+3. Repository Settings → Actions → Runners → **New self-hosted runner** → Linux.
+   Run the download commands it shows, then:
+
+   ```sh
+   ./config.sh --url https://github.com/OWNER/REPO --token <TOKEN> --labels cst-testing --name testing
    echo 'COMPOSE_ENV_FILES=/srv/cst/system/.env' >> .env
    sudo ./svc.sh install "$USER" && sudo ./svc.sh start
    ```
 
-4. Push a small change to a `problem/<code>` branch and check that it appears in
-   the testing CMS.
+4. Push a small change to a `problem/<code>` branch. The Actions tab shows the
+   import, and the problem appears in the testing CMS.
+
+When `main` changes `system/`, run `git -C /srv/cst pull` and rebuild the images
+if `system/docker/` changed.
 
 ## 4. Set a problem
 
 Details: [Problem setting](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Problem-setting)
 
-Maintainer, once per contest (needs admin bypass):
+Maintainer, once per contest:
 
 ```sh
 git switch -c contest/final main
@@ -128,9 +135,10 @@ git commit -m "Add graph"
 git push -u origin problem/graph
 ```
 
-Then open a pull request from `problem/graph` into `contest/final`. It merges
-once the checks pass. A maintainer then lists `graph` under `problems` in that
-branch's `contest.yaml` (admin bypass; pull requests cannot change it).
+Then open a pull request from `problem/graph` into `contest/final` and merge it
+once the checks pass. A maintainer then lists `graph` under `problems` in
+`contest.yaml`, committing directly on `contest/final` (the checks reject
+`contest.yaml` changes from other branches).
 
 Problem checks are capped at 8 GB memory, 4096 processes, 4 CPUs and 30 minutes.
 A failure naming `CST_CHECK_*` means a cap was hit.

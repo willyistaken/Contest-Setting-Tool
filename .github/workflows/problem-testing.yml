@@ -49,9 +49,9 @@ jobs:
   import:
     needs: validate
     if: needs.validate.outputs.has_problems == 'true'
-    runs-on:
-      group: cst-testing
-      labels: cst-testing
+    # Matches a runner registered on the repository or in an organization runner
+    # group (the group's selected-workflow restriction still applies there).
+    runs-on: [self-hosted, cst-testing]
     # Covers waiting for the host lock plus CST_CHECK_TIMEOUT (30 min by default).
     timeout-minutes: 90
     concurrency:
