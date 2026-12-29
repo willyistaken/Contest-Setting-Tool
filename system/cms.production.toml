@@ -2,7 +2,7 @@
 # one [host, port] entry per service, one per Worker and per ContestWebServer,
 # and a service's shard is its position in the list. CMS reads this file only
 # at start, so run system/scripts/up.sh on every machine after changing it. See
-# PLAN.md, "Next version: multi-machine". Everything on 127.0.0.1 means a
+# PLAN.md, "Services and machines". Everything on 127.0.0.1 means a
 # single machine.
 #
 # No secrets here. system/runtime adds the database URL, the web secret, the
