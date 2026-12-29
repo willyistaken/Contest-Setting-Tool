@@ -7,16 +7,6 @@ judge them with [CMS](https://github.com/cms-dev/cms) in Docker.
 
 ## How it works
 
-```mermaid
-flowchart LR
-    setter(["Setter"]) -->|"push"| prob["problem/code"]
-    prob -->|"auto import (optional)"| test[("Testing CMS")]
-    prob -->|"pull request"| contest["contest/name<br/>contest.yaml"]
-    main["main<br/>tooling"] -.->|"merge updates"| contest
-    org(["Organiser"]) -->|"edit problem list"| contest
-    contest -->|"git clone"| judge[("Judge machine<br/>production CMS")]
-```
-
 Problem setters write problems locally with TMT on `problem/<code>` branches and
 open pull requests into a `contest/<name>` branch. Organisers keep scripts and
 Docker tooling on `main`, maintain `contest.yaml` on `contest/<name>`, and can

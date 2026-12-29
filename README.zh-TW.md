@@ -7,16 +7,6 @@
 
 ## 運作方式
 
-```mermaid
-flowchart LR
-    setter(["出題者"]) -->|"push"| prob["problem/code"]
-    prob -->|"自動匯入（選用）"| test[("測試用 CMS")]
-    prob -->|"pull request"| contest["contest/name<br/>contest.yaml"]
-    main["main<br/>工具"] -.->|"合併更新"| contest
-    org(["主辦方"]) -->|"編輯題目清單"| contest
-    contest -->|"git clone"| judge[("評測機<br/>正式 CMS")]
-```
-
 出題者在本機的 `problem/<code>` 分支上用 TMT 出題，再開 pull request 合併到
 `contest/<name>` 分支。主辦方在 `main` 上維護腳本與 Docker 工具，在
 `contest/<name>` 上維護 `contest.yaml`，也可以選擇架一套測試用 CMS，自動匯入推送上來的題目。比賽當天，評測機從 `contest/<name>` 直接 `git clone` 後執行 CMS，執行期間不需要連上
