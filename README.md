@@ -31,12 +31,43 @@ Details: [GitHub and testing runner](https://github.com/willyistaken/Contest-Set
 6. Settings → Actions → General: read-only workflow token; require approval for
    fork pull request workflows from external contributors.
 
-## 3. Testing runner (optional)
+## 3. Testing host
 
-Deploys problem pushes to a testing CMS. Without it, pushes deploy nothing.
-Follow the full steps in
+A testing CMS where setters' problems are imported and tried. Use a machine or VM
+separate from production. Details:
 [Testing runner](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#testing-runner).
-Do not register a runner before reading them.
+
+### Set up the testing CMS
+
+Install Docker Engine, Compose v2, Git, `python3`, `python3-yaml` and `flock`
+(util-linux). Then, from reviewed `main`:
+
+```sh
+sudo git clone -b main <your-repo-url> /srv/cst
+sudo chown -R "$USER" /srv/cst
+cd /srv/cst
+cp system/.env.example system/.env
+chmod 600 system/.env
+mkdir -p system/certs
+# Set TESTING_PASSWORD and TESTING_ADMIN_PASSWORD, e.g. from: openssl rand -hex 32
+"${EDITOR:-nano}" system/.env
+docker build --target build -t cst-build:local system/docker
+docker build -t cst-cms:local system/docker
+docker compose -f system/compose.yaml --profile testing up -d --no-build --wait
+system/tests/check_sandbox.sh
+system/scripts/import_problem.sh examples/aplusb
+```
+
+The `testing` contest is created on first start. Open <http://localhost:8080/>
+(admin: <http://localhost:8080/admin/>, user `admin`) and
+<http://localhost:8080/ranking/testing/>.
+
+To import a setter's problem by hand, check out its branch anywhere and run
+`/srv/cst/system/scripts/import_problem.sh <checkout>/problems/<code>`.
+
+### Deploy problem pushes automatically (optional)
+
+Read the wiki section linked above before registering a runner.
 
 1. Organization owner, once: move the repository to the organization; create the
    runner group `cst-testing` with access to this repository and selected
@@ -44,7 +75,20 @@ Do not register a runner before reading them.
 2. Set `ORG/REPO` in the `uses:` line of `.github/workflows/problem-push.yml` and
    in `EXPECTED:` of `.github/workflows/problem-testing.yml`. Until both match,
    problem pushes fail with an error naming the repository.
-3. Set up the testing host and register the runner.
+3. On the testing host, as the runner's user (in the `docker` group, owning
+   `/srv/cst`):
+
+   ```sh
+   echo "f /run/lock/cst-testing-import.lock 0600 $USER $USER -" | sudo tee /etc/tmpfiles.d/cst.conf
+   sudo systemd-tmpfiles --create
+   # Download the runner from ORG Settings → Actions → Runners → New self-hosted runner, then:
+   ./config.sh --url https://github.com/ORG --token <TOKEN> --runnergroup cst-testing --labels cst-testing --name judge-testing
+   echo 'COMPOSE_ENV_FILES=/srv/cst/system/.env' >> .env
+   sudo ./svc.sh install "$USER" && sudo ./svc.sh start
+   ```
+
+4. Push a small change to a `problem/<code>` branch and check that it appears in
+   the testing CMS.
 
 ## 4. Set a problem
 
@@ -60,6 +104,11 @@ git add contest.yaml
 git commit -m "Create contest final"
 git push -u origin contest/final
 ```
+
+Suggested: make `contest/final` the repository's default branch (Settings →
+General → Default branch). New pull requests then target the contest branch
+instead of `main`, and clones check it out. `main` stays the tooling branch;
+problem branches still start from `main`.
 
 Setter, once: [install TMT](https://github.com/willyistaken/Contest-Setting-Tool/wiki/Problem-setting#local-tmt-for-problem-setters).
 
