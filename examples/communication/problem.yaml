@@ -1,0 +1,29 @@
+title: Guess the Number
+short_name: communication
+description: Find a hidden number with yes/no questions.
+
+input_extension: .in
+output_extension: .out
+judge_convention: cms
+problem_type: communication
+
+validator:
+  type: default
+
+solution:
+  type: grader
+  grader_name: grader
+  num_procs: 1
+  use_fifo: false
+  time_limit: 1000 ms
+  memory_limit: 128 MiB
+  output_limit: unlimited
+
+answer_generation:
+  type: solution
+  filename: binary.cpp
+
+manager:
+  filename: manager.cpp
+
+tmt_version: 0.1.0

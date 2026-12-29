@@ -1,0 +1,10 @@
+@global-validation bounds
+
+@subtask samples 0
+secret 42
+
+@subtask full 100
+@include samples
+secret 1
+secret 777777
+secret 1000000

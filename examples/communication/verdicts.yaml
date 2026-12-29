@@ -1,0 +1,4 @@
+- filename: binary.cpp
+  verdict: accepted
+- filename: linear.cpp
+  verdict: wrong_answer
