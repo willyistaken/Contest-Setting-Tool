@@ -80,7 +80,7 @@ services:
       - ./certs:/etc/nginx/certs:ro
       - testing-routes:/routes/testing:ro
       - production-routes:/routes/production:ro
-    entrypoint: ["/bin/sh", "/opt/nginx/start.sh"]
+    entrypoint: ["/bin/sh", "/opt/nginx/compose-start.sh"]
     environment:
       TESTING_HOST: ${TESTING_HOST:-test.localhost}
       PRODUCTION_HOST: ${PRODUCTION_HOST:-contest.localhost}

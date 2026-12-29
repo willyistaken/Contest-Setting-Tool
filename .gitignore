@@ -8,3 +8,4 @@ __pycache__/
 !/problems/*/testcases/hash.json
 /problems/*/sandbox/
 /problems/*/logs/
+/system/.generated/
