@@ -1,0 +1,8 @@
+@global-validation bounds
+
+@subtask small 50
+number 10
+
+@subtask large 50
+@include small
+number 1000000000

@@ -1,0 +1,7 @@
+- filename: sum.cpp
+  verdict: accepted
+- filename: overflow.cpp
+  verdict: wrong_answer
+  except:
+    - subtask: small
+      verdict: accepted
