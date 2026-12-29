@@ -89,6 +89,9 @@ Notes:
 Notes:
 
 - Branch problems from `main`, not from the contest branch.
+- Copy the example closest to your problem type: `examples/aplusb` (batch),
+  `checker` (custom checker), `withgrader` (function + grader), `communication`
+  (interactive), `outputonly`. Don't name a problem `grader`.
 - Checks are capped at 8 GB, 4096 processes, 4 CPUs, 30 minutes. `CST_CHECK_*`
   in an error means a cap was hit.
 - How to write a problem with TMT: [TMT guide](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/README.md),

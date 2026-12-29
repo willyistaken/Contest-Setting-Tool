@@ -87,6 +87,8 @@ GitHub。
 備註：
 
 - 題目分支要從 `main` 開，不是從比賽分支。
+- 複製最接近你題型的範例：`examples/aplusb`（batch）、`checker`（自訂 checker）、
+  `withgrader`（函式 + grader）、`communication`（互動題）、`outputonly`。題目代號不要叫 `grader`。
 - 檢查上限為 8 GB、4096 個 process、4 顆 CPU、30 分鐘。錯誤中出現 `CST_CHECK_*`
   表示超過上限。
 - 用 TMT 出題：[TMT 指南](https://github.com/Task-Management-Tools/tmt-cli/blob/36ca7b8d8471e1337c26fe1a8e321fec3e6c0e6a/README.md)、
