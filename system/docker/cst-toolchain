@@ -1,0 +1,26 @@
+#!/bin/sh
+# Print the judging toolchain and a short hash of it. Machines that judge the
+# same contest must print the same hash.
+set -eu
+
+line() {
+    name=$1
+    shift
+    out=$("$@" 2>&1) || { echo "cst-toolchain: '$*' failed: $out" >&2; exit 1; }
+    printf '%s: %s\n' "$name" "$(printf '%s\n' "$out" | head -n 1)"
+}
+
+report=$(
+    line gcc /usr/bin/gcc --version
+    line g++ /usr/bin/g++ --version
+    line java /usr/bin/java --version
+    line javac /usr/bin/javac --version
+    line ghc /usr/bin/ghc --version
+    line rustc /usr/bin/rustc --version
+    line python3 /usr/bin/python3 --version
+    line isolate isolate --version
+    echo "isolate revision: $CST_ISOLATE_REV"
+    echo "cms revision: $CST_CMS_REV"
+)
+hash=$(printf '%s\n' "$report" | sha256sum | cut -c1-12)
+printf '%s\nfingerprint: %s\n' "$report" "$hash"

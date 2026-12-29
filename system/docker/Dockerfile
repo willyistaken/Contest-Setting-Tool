@@ -60,3 +60,6 @@ WORKDIR /home/cmsuser
 ENV CMS_CONFIG=/tmp/cms.toml
 CMD ["bash", "/opt/runtime/start.sh"]
 RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends default-jdk-headless rustc ghc && rm -rf /var/lib/apt/lists/*
+# `cst-toolchain` prints what judges here, to compare across machines.
+ENV CST_CMS_REV=$CMS_REV CST_ISOLATE_REV=$ISOLATE_REV
+COPY cst-toolchain /usr/local/bin/
