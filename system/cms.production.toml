@@ -1,0 +1,79 @@
+# CMS configuration of the production installation. Placement lives in [services]:
+# one [host, port] entry per service, one per Worker and per ContestWebServer,
+# and a service's shard is its position in the list. CMS reads this file only
+# at start, so run system/scripts/up.sh on every machine after changing it. See
+# PLAN.md, "Next version: multi-machine". Everything on 127.0.0.1 means a
+# single machine.
+#
+# No secrets here. system/runtime adds the database URL, the web secret, the
+# state directories and the web servers' listen addresses (from [services]) to
+# a private copy in each container.
+
+[global]
+backdoor = false
+file_log_debug = false
+stream_log_detailed = false
+temp_dir = "/tmp"
+
+[services]
+LogService = [["127.0.0.1", 29000]]
+# One per machine; it feeds the admin Resource usage page.
+ResourceService = [["127.0.0.1", 28000]]
+ScoringService = [["127.0.0.1", 28500]]
+Checker = [["127.0.0.1", 22000]]
+EvaluationService = [["127.0.0.1", 25000]]
+# At most 64 per machine, and no two shards on a machine equal modulo 64.
+Worker = [
+    ["127.0.0.1", 26000],
+    ["127.0.0.1", 26001],
+]
+# One listen_port in [contest_web_server] for each entry.
+ContestWebServer = [["127.0.0.1", 21000]]
+# The machine that runs AdminWebServer is the main machine: it also runs nginx,
+# the scoreboard and the admin tools.
+AdminWebServer = [["127.0.0.1", 21100]]
+# No ProxyService: the scoreboard starts one for each enabled contest.
+
+[database]
+debug = false
+twophase_commit = false
+
+[worker]
+keep_sandbox = false
+
+[sandbox]
+max_file_size = 1_048_576
+compilation_sandbox_max_processes = 1000
+compilation_sandbox_max_time_s = 10.0
+compilation_sandbox_max_memory_kib = 524_288  # 512 MiB
+trusted_sandbox_max_processes = 1000
+trusted_sandbox_max_time_s = 10.0
+trusted_sandbox_max_memory_kib = 4_194_304  # 4 GiB
+
+[web_server]
+tornado_debug = false
+
+[contest_web_server]
+listen_port = [8888]
+cookie_duration = 10800
+# nginx is the one proxy in front.
+num_proxies_used = 1
+submit_local_copy = true
+submit_local_copy_path = "%s/submissions/"
+tests_local_copy = true
+tests_local_copy_path = "%s/tests/"
+max_submission_length = 100_000
+max_input_length = 5_000_000
+docs_path = "/usr/share/cms/docs"
+
+[admin_web_server]
+listen_port = 8889
+cookie_duration = 36000
+num_proxies_used = 1
+
+[proxy_service]
+rankings = []
+
+[prometheus]
+listen_address = "127.0.0.1"
+listen_port = 8811

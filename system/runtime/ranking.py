@@ -3,7 +3,9 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
 
@@ -13,12 +15,19 @@ from sqlalchemy.orm import joinedload
 from cms.db import Participation
 
 routes = Path("/routes")
+# nginx runs on the same machine, so loopback is enough.
+bind = os.environ.get("RANKING_BIND", "127.0.0.1")
 running = {}
 
 
 def ranking_version(marker):
     """ProxyService sends metadata only at startup, and caches sent scores."""
     contest_id = int(marker.read_text())
+    # up.sh keeps CMS services out of ports 10000-10999 and 30000-30999.
+    if not 0 < contest_id <= 999:
+        print(f"No scoreboard for {marker.parent.name}: contest ID {contest_id} is above 999",
+              file=sys.stderr, flush=True)
+        return None
     with SessionGen() as db:
         contest = db.query(Contest).options(
             joinedload(Contest.participations).joinedload(Participation.user),
@@ -48,13 +57,13 @@ def start(marker, contest_id):
             link.symlink_to(marker.parent / item)
     port = 10000 + contest_id
     password = secrets.token_hex(32)
-    ranking = dict(bind_address="0.0.0.0", http_port=port, username="cms",
+    ranking = dict(bind_address=bind, http_port=port, username="cms",
                    password=password, lib_dir=str(data), log_dir=str(data / "log"))
     server = data / "ranking.toml"
     server.write_text(tomlkit.dumps(ranking))
     config = tomlkit.parse(Path(os.environ["CMS_CONFIG"]).read_text())
-    config["services"]["ProxyService"] = [["localhost", 30000 + contest_id]]
-    config["proxy_service"]["rankings"] = [f"http://cms:{password}@localhost:{port}/"]
+    config["services"]["ProxyService"] = [["127.0.0.1", 30000 + contest_id]]
+    config["proxy_service"]["rankings"] = [f"http://cms:{password}@127.0.0.1:{port}/"]
     proxy = data / "cms.toml"
     proxy.write_text(tomlkit.dumps(config))
     web = subprocess.Popen(["cmsRankingWebServer"], env=dict(os.environ, CMS_RANKING_CONFIG=str(server)))
@@ -63,6 +72,9 @@ def start(marker, contest_id):
     (routes / name).write_text(str(port))
     return (web, relay), cache
 
+
+# This is PID 1 in its container, where SIGTERM is ignored unless handled.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
 
 while True:
     wanted = {}

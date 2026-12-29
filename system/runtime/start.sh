@@ -28,6 +28,7 @@ unset PASSWORD ADMIN_PASSWORD
 umask 022
 cmsLogService 0 &
 cmsResourceService 0 -a ALL &
-python /opt/runtime/ranking.py &
+# nginx reaches the scoreboard over the Compose network.
+RANKING_BIND=0.0.0.0 python /opt/runtime/ranking.py &
 wait -n
 exit 1
