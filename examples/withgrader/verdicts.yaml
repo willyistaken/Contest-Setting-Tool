@@ -1,0 +1,4 @@
+- filename: sum.cpp
+  verdict: accepted
+- filename: difference.cpp
+  verdict: wrong_answer
