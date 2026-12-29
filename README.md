@@ -102,89 +102,84 @@ Add `graph` under `problems` in `contest.yaml` and commit directly on
 > processes, 4 CPUs, and 30 minutes. A failure naming `CST_CHECK_*` means one of
 > those limits was hit.
 
-## 3. Set up a testing CMS (optional, organiser)
+## 3. Testing CMS (optional)
 
-Run a testing CMS on a separate Linux machine or VM (not your production judge
-machine) so setters can try their problems in CMS before the contest.
+Setters try problems here before the contest. Use a separate machine from the
+judge machine: x86-64 Linux with cgroup v2, Docker, Compose v2 and Git.
 
-Details: [Testing runner](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#testing-runner)
-
-**Host requirements:** x86-64 Linux with cgroup v2, rootful Docker Engine,
-Compose v2, Bash, and Git. (If you also set up the automatic runner below,
-install `python3`, `python3-yaml`, and `flock` from `util-linux`.)
-
-### Start the testing CMS
-
-```sh
-sudo git clone -b main <your-repo-url> /srv/cst
-sudo chown -R "$USER" /srv/cst
-cd /srv/cst
-cp system/.env.example system/.env
-chmod 600 system/.env
-# Set TESTING_PASSWORD and TESTING_ADMIN_PASSWORD, e.g. from: openssl rand -hex 32
-"${EDITOR:-nano}" system/.env
-docker build --target build -t cst-build:local system/docker
-docker build -t cst-cms:local system/docker
-docker compose -f system/compose.yaml --profile testing up -d --no-build --wait
-system/tests/check_sandbox.sh
-system/scripts/import_problem.sh examples/aplusb
-```
-
-> **HTTPS (optional):** Only if you plan to enable HTTPS, run
-> `mkdir -p system/certs` before the first `docker compose up` (otherwise Docker
-> creates it owned by root), then follow
-> [nginx and TLS](https://github.com/willyistaken/Contest-Setting-Tool/wiki/nginx-and-TLS).
-
-First startup creates the `testing` contest automatically. Open:
-
-- Contestant UI: <http://localhost:8080/>
-- Admin UI: <http://localhost:8080/admin/> (user `admin`)
-- Ranking: <http://localhost:8080/ranking/testing/>
-
-To import a problem by hand, check out its branch anywhere and run:
-
-```sh
-/srv/cst/system/scripts/import_problem.sh <checkout>/problems/<code>
-```
-
-### Auto-import problem pushes (optional)
-
-A self-hosted GitHub Actions runner on the testing host imports every push to a
-`problem/<code>` branch automatically.
-Without a runner, each problem push leaves an `import` job waiting in the
-Actions tab until GitHub drops it; that is harmless.
-
-1. Make sure `python3`, `python3-yaml`, and `flock` (`util-linux`) are
-   installed. Create a dedicated user for the runner, add it to the `docker`
-   group, and hand over `/srv/cst`:
+1. Get the tooling.
 
    ```sh
-   sudo chown -R <runner-user> /srv/cst
+   sudo git clone -b main <your-repo-url> /srv/cst
+   sudo chown -R "$USER" /srv/cst
+   cd /srv/cst
    ```
 
-2. As that user, create the import lock file (kept across reboots):
+2. Set passwords. In `system/.env`, set `TESTING_PASSWORD` and
+   `TESTING_ADMIN_PASSWORD` (e.g. `openssl rand -hex 32`).
 
    ```sh
+   cp system/.env.example system/.env
+   chmod 600 system/.env
+   nano system/.env
+   ```
+
+3. Build and start.
+
+   ```sh
+   docker build --target build -t cst-build:local system/docker
+   docker build -t cst-cms:local system/docker
+   docker compose -f system/compose.yaml --profile testing up -d --no-build --wait
+   system/tests/check_sandbox.sh
+   ```
+
+4. Try it.
+
+   ```sh
+   system/scripts/import_problem.sh examples/aplusb
+   ```
+
+   Open <http://localhost:8080/>. Admin: <http://localhost:8080/admin/>, user
+   `admin`.
+
+5. Import a setter's problem by hand.
+
+   ```sh
+   git clone -b problem/graph <your-repo-url> /tmp/graph
+   /srv/cst/system/scripts/import_problem.sh /tmp/graph/problems/graph
+   ```
+
+Done. Steps 6–8 make every push to `problem/<code>` import automatically.
+
+6. Prepare the host (same user as above).
+
+   ```sh
+   sudo apt install python3 python3-yaml
+   sudo usermod -aG docker "$USER"   # then log out and back in
    echo "f /run/lock/cst-testing-import.lock 0600 $USER $USER -" | sudo tee /etc/tmpfiles.d/cst.conf
    sudo systemd-tmpfiles --create
    ```
 
-3. In GitHub, open **Settings → Actions → Runners → New self-hosted runner →
-   Linux**. Run the download commands it shows, then register and start the
-   runner:
+7. Add the runner. GitHub → **Settings → Actions → Runners → New self-hosted
+   runner → Linux**. Run the download commands it shows, then:
 
    ```sh
    ./config.sh --url https://github.com/OWNER/REPO --token <TOKEN> --labels cst-testing --name testing
    echo 'COMPOSE_ENV_FILES=/srv/cst/system/.env' >> .env
-   sudo ./svc.sh install "$USER" && sudo ./svc.sh start
+   sudo ./svc.sh install "$USER"
+   sudo ./svc.sh start
    ```
 
-4. Push a small change to a `problem/<code>` branch. The Actions tab shows the
-   import, and the problem appears in the testing CMS.
+8. Test. Push to a `problem/<code>` branch, watch the **Actions** tab, then check
+   <http://localhost:8080/>.
 
-When `main` changes `system/`, update `/srv/cst` (`git -C /srv/cst pull`, as the
-user who owns `/srv/cst`) and rebuild the Docker images if `system/docker/`
-changed.
+Notes:
+
+- No runner? Problem pushes leave a waiting `import` job in Actions. Harmless.
+- `main` changed? `git -C /srv/cst pull`, and rebuild (step 3) if
+  `system/docker/` changed.
+- HTTPS and more: [Testing runner](https://github.com/willyistaken/Contest-Setting-Tool/wiki/GitHub-and-testing-runner#testing-runner),
+  [nginx and TLS](https://github.com/willyistaken/Contest-Setting-Tool/wiki/nginx-and-TLS).
 
 ## 4. Run the contest on the judge machine (organiser)
 
